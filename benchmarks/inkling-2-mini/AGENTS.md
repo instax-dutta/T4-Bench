@@ -47,6 +47,8 @@ in `tooling/ISSUES.md`.
 - `tooling/ollama_import.sh` - local GGUF import for same-file engine
   comparison
 - `tooling/transformers_attempt.py` - native-checkpoint failure row
+- `tooling/bench_ora.py` - Ora 2.4/2.6bpw benchmark driver: llama-bench, agentic chat, DSpark, vision, and vLLM SM75 preflight
+- `tooling/sweep_ora.sh` - Ora follow-up orchestrator using llama.cpp b12858 CUDA 12.8 prebuilt on one T4
 - Root `handoff.md` links: none for this project
 
 ## Local Contracts
@@ -78,6 +80,11 @@ in `tooling/ISSUES.md`.
   attempt rows.
 - Results land here as a report plus raw CSV, never merged into another
   project's CSV.
+- Ora follow-up: `oracomputing/Inkling-2-Mini-Ora-GGUF` 2.4bpw and 2.6bpw
+  are llama.cpp b12858 GGUF files that fit one T4; benchmark them at 512
+  and 4096 prompt lengths, plus agentic chat, DSpark and vision. vLLM is
+  recorded as a capability preflight, not a throughput comparison: Inkling
+  needs vLLM nightly and SM80+, while T4 is SM75.
 
 ## Work Guidance
 
