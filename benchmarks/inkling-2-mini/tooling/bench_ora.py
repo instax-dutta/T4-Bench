@@ -2,7 +2,7 @@
 """Benchmark Ora Inkling-2-Mini GGUFs on Tesla T4.
 
 Modes:
-  bench <gguf> <quant> <pp> <tg> [gpus]
+  bench <gguf> <quant> <pp> <tg> [gpus] [ctx]
   chat <gguf> <quant> [draft] [mmproj]
   vision <gguf> <quant> <mmproj>
   vllm-preflight
@@ -80,8 +80,10 @@ def row(**kw):
     print("[row]", kw, flush=True)
 
 
-def bench(gguf, quant, pp, tg, gpus):
+def bench(gguf, quant, pp, tg, gpus, ctx=None):
     cmd = [BIN, "-m", gguf, "-p", str(pp), "-n", str(tg), "-r", "3"]
+    if ctx:
+        cmd += ["-c", str(int(ctx) + int(tg) + 64)]
     if gpus == "1":
         cmd += ["-ngl", "99", "-sm", "none"]
     else:
@@ -100,7 +102,7 @@ def bench(gguf, quant, pp, tg, gpus):
         if line.startswith("|") and f"tg{tg}" in line:
             dt = line.rsplit("|", 2)[-2].strip()
     row(engine="llama.cpp", quant=quant, pp=pp, tg=tg, gpus=gpus,
-        ctx="default", wall_s=f"{wall:.1f}", prompt_tok_s=pt,
+        ctx=ctx or "default", wall_s=f"{wall:.1f}", prompt_tok_s=pt,
         decode_tok_s=dt, peak_gpu0_mib=peaks.get(0, 0),
         peak_gpu1_mib=peaks.get(1, 0), exit_code=code)
 
@@ -240,7 +242,8 @@ def main():
     mode = sys.argv[1]
     if mode == "bench":
         bench(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]),
-              sys.argv[6] if len(sys.argv) > 6 else "1")
+              sys.argv[6] if len(sys.argv) > 6 else "1",
+              sys.argv[7] if len(sys.argv) > 7 else None)
     elif mode == "chat":
         chat(sys.argv[2], sys.argv[3],
              sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != "-" else None,

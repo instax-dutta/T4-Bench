@@ -25,11 +25,13 @@ Do not rely on memory. Re-read the applicable DOX chain in the current session b
 COMPLETED 2026-11-22: full engine x quant benchmark of
 `thinkingmachines/Inkling-2-Mini` (26.4B MoE, 3.4B active, looped
 transformer, multimodal) on the Kaggle 2x Tesla T4 machine. llama.cpp
-b12633 (CUDA 12.8 prebuilt) is the only working engine: 22-26 t/s
+b12633 (CUDA 12.8 prebuilt) is the working baseline: 22-26 t/s
 single-card generation on quants up to 12.7 GiB, vision at 37.3 s per
 image chat, no cross-GPU split exists for the 4-bit tiers. Results in
 `docs/BENCHMARK-RESULTS.md`, raw CSV in `results/`, session issue log
-in `tooling/ISSUES.md`.
+in `tooling/ISSUES.md`. A second pass is staged for the Ora GGUFs and
+the broader stock-GGUF field; its candidate analysis is
+`docs/QUANT-INVENTORY.md`.
 
 ## Ownership
 
@@ -48,7 +50,10 @@ in `tooling/ISSUES.md`.
   comparison
 - `tooling/transformers_attempt.py` - native-checkpoint failure row
 - `tooling/bench_ora.py` - Ora 2.4/2.6bpw benchmark driver: llama-bench, agentic chat, DSpark, vision, and vLLM SM75 preflight
+- `tooling/bench_agent.py` - tool-using coding loop: read/write/list/run-tests over two multi-file bug fixes
 - `tooling/sweep_ora.sh` - Ora follow-up orchestrator using llama.cpp b12858 CUDA 12.8 prebuilt on one T4
+- `tooling/sweep_quant_pass.sh` - ten-file stock-GGUF pass: download, bench, agent loop, delete
+- `docs/QUANT-INVENTORY.md` - T4-safe quant families, exclusions, pass-1 shortlist and protocol
 - Root `handoff.md` links: none for this project
 
 ## Local Contracts
@@ -85,6 +90,11 @@ in `tooling/ISSUES.md`.
   and 4096 prompt lengths, plus agentic chat, DSpark and vision. vLLM is
   recorded as a capability preflight, not a throughput comparison: Inkling
   needs vLLM nightly and SM80+, while T4 is SM75.
+- Quant pass: only stock-GGUF files that fit one T4 (about 12.7 GiB max,
+  10.5 GiB preferred for 16K-32K context) are in scope. Fork-only runtimes
+  (llamAmpere, SOLOS, kaiLLM, AMD ROCm, loom), NVFP4/MXFP8/EXL3 files and
+  4-bit-or-larger tiers are excluded. `docs/QUANT-INVENTORY.md` is the
+  candidate ledger; `tooling/sweep_quant_pass.sh` is the pass-1 runner.
 
 ## Work Guidance
 
@@ -100,8 +110,9 @@ in `tooling/ISSUES.md`.
 
 ## Verification
 
-- `python3 -m py_compile tooling/bench_inkling.py tooling/transformers_attempt.py`
-- `bash -n tooling/sweep_inkling.sh tooling/ollama_import.sh`
+- `python3 -m py_compile tooling/bench_inkling.py tooling/transformers_attempt.py tooling/bench_ora.py tooling/bench_agent.py`
+- `bash -n tooling/sweep_inkling.sh tooling/ollama_import.sh tooling/sweep_ora.sh tooling/sweep_quant_pass.sh`
+- `node ../../../scripts/verify-doc.mjs docs/QUANT-INVENTORY.md 3000 5 T4 quant`
 - `node ../scripts/verify-dox.mjs ..` from this folder after structural changes.
 
 ## Child DOX Index
