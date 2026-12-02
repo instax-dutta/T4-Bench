@@ -81,9 +81,8 @@ def row(**kw):
 
 
 def bench(gguf, quant, pp, tg, gpus, ctx=None):
+    # llama-bench has no -c; it sizes the context from -p and -n.
     cmd = [BIN, "-m", gguf, "-p", str(pp), "-n", str(tg), "-r", "3"]
-    if ctx:
-        cmd += ["-c", str(int(ctx) + int(tg) + 64)]
     if gpus == "1":
         cmd += ["-ngl", "99", "-sm", "none"]
     else:
@@ -97,14 +96,15 @@ def bench(gguf, quant, pp, tg, gpus, ctx=None):
     text = open(f"{LOGS}/ora_bench_{quant}_{pp}.log").read()
     pt = dt = ""
     for line in text.splitlines():
-        if line.startswith("|") and f"pp{pp}" in line:
+        if line.startswith("|") and (f"pp{pp}" in line or f"pp {pp}" in line):
             pt = line.rsplit("|", 2)[-2].strip()
-        if line.startswith("|") and f"tg{tg}" in line:
+        if line.startswith("|") and (f"tg{tg}" in line or f"tg {tg}" in line):
             dt = line.rsplit("|", 2)[-2].strip()
     row(engine="llama.cpp", quant=quant, pp=pp, tg=tg, gpus=gpus,
-        ctx=ctx or "default", wall_s=f"{wall:.1f}", prompt_tok_s=pt,
+        ctx="auto", wall_s=f"{wall:.1f}", prompt_tok_s=pt,
         decode_tok_s=dt, peak_gpu0_mib=peaks.get(0, 0),
-        peak_gpu1_mib=peaks.get(1, 0), exit_code=code)
+        peak_gpu1_mib=peaks.get(1, 0), exit_code=code,
+        note=f"target_ctx={ctx or 'default'}")
 
 
 def wait_server(log, port):
