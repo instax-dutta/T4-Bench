@@ -15,6 +15,7 @@ LOG=$W/logs/sweep_quant.log
 mkdir -p "$Q" "$W/logs"
 touch "$CSV"
 export LLAMA_ROOT=/workspace/llama_b12858
+export HF_XET_HIGH_PERFORMANCE=1
 ulimit -s unlimited 2>/dev/null || true
 
 disk_guard() {

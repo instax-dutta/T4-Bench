@@ -1,0 +1,49 @@
+engine,quant,pp,tg,gpus,ctx,wall_s,prompt_tok_s,decode_tok_s,peak_gpu0_mib,peak_gpu1_mib,tool_calls,exit_code,note
+llama.cpp,ora-2.6bpw,4096,256,1,auto,62.0,471.76 ± 7.87,34.62 ± 0.08,9295,105,,0,target_ctx=32768
+llama.cpp,ora-2.6bpw,32768,256,1,auto,367.7,385.30 ± 0.42,34.51 ± 0.04,10191,105,,0,target_ctx=32768
+llama.cpp,ora-2.6bpw,512,256,1,auto,36.7,532.14 ± 2.98,33.95 ± 0.41,9023,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,32768,14.0,177.4,30.5,,,6,0,model=ora-2.6bpw turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,32768,16.8,121.8,33.3,,,7,0,model=ora-2.6bpw turns=6 pass=yes kv=f16
+llama.cpp,ora-2.4bpw,512,256,1,auto,62.2,565.62 ± 2.39,35.33 ± 0.42,8337,105,,0,target_ctx=32768
+llama.cpp,ora-2.4bpw,4096,256,1,auto,58.9,498.19 ± 4.38,35.76 ± 0.02,8567,105,,0,target_ctx=32768
+llama.cpp,ora-2.4bpw,32768,256,1,auto,356.6,396.74 ± 0.09,35.67 ± 0.04,9463,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,32768,13.5,184.8,34.6,,,6,0,model=ora-2.4bpw turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,32768,15.7,122.3,34.0,,,7,0,model=ora-2.4bpw turns=6 pass=yes kv=f16
+llama.cpp,ista-q2kxl,512,256,1,auto,64.5,535.11 ± 1.59,35.12 ± 0.49,9657,105,,0,target_ctx=32768
+llama.cpp,ista-q2kxl,4096,256,1,auto,60.6,484.71 ± 2.69,35.73 ± 0.02,9929,105,,0,target_ctx=32768
+llama.cpp,ista-q2kxl,32768,256,1,auto,365.4,387.12 ± 0.39,35.65 ± 0.02,10825,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,32768,13.2,174.3,34.5,,,6,0,model=ista-q2kxl turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,32768,13.7,119.7,34.0,,,7,0,model=ista-q2kxl turns=6 pass=yes kv=f16
+llama.cpp,ista-iq3s,512,256,1,auto,52.5,537.44 ± 2.15,32.04 ± 0.54,11179,105,,0,target_ctx=16384
+llama.cpp,ista-iq3s,4096,256,1,auto,62.4,485.75 ± 2.42,32.77 ± 0.07,11409,105,,0,target_ctx=16384
+llama.cpp,ista-iq3s,16384,256,1,auto,179.4,435.90 ± 1.38,32.73 ± 0.02,11799,105,,0,target_ctx=16384
+llama.cpp-agent,range_inclusive,,,1,16384,14.3,176.0,31.8,,,6,0,model=ista-iq3s turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,16384,14.9,114.5,31.2,,,7,0,model=ista-iq3s turns=6 pass=yes kv=f16
+llama.cpp,ap-iq2xxs,512,256,1,auto,16.0,,,209,105,,1,target_ctx=32768
+llama.cpp,ap-iq2xxs,4096,256,1,auto,1.4,,,209,105,,1,target_ctx=32768
+llama.cpp,ap-iq2xxs,32768,256,1,auto,1.4,,,209,105,,1,target_ctx=32768
+llama.cpp,tensward-r2d,512,256,1,auto,76.7,542.65 ± 3.15,31.90 ± 0.45,10537,105,,0,target_ctx=16384
+llama.cpp,tensward-r2d,4096,256,1,auto,61.4,496.05 ± 1.45,32.79 ± 0.05,10767,105,,0,target_ctx=16384
+llama.cpp,tensward-r2d,16384,256,1,auto,176.8,442.97 ± 2.03,32.74 ± 0.02,11157,105,,0,target_ctx=16384
+llama.cpp-agent,range_inclusive,,,1,16384,13.0,202.1,31.9,,,6,0,model=tensward-r2d turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,16384,24.1,138.8,31.3,,,8,0,model=tensward-r2d turns=7 pass=yes kv=f16
+llama.cpp,drofn-32k,512,256,1,auto,40.3,540.77 ± 1.80,38.39 ± 0.42,7917,105,,0,target_ctx=32768
+llama.cpp,drofn-32k,4096,256,1,auto,57.6,484.44 ± 3.67,39.14 ± 0.01,8147,105,,0,target_ctx=32768
+llama.cpp,drofn-32k,32768,256,1,auto,362.8,386.94 ± 0.30,38.98 ± 0.01,9043,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,32768,11.7,194.9,37.6,,,6,0,model=drofn-32k turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,32768,18.3,120.4,36.9,,,8,0,model=drofn-32k turns=7 pass=yes kv=f16
+llama.cpp,bonsai-mobile,512,256,1,auto,30.2,574.03 ± 1.75,34.00 ± 0.44,8007,105,,0,target_ctx=32768
+llama.cpp,bonsai-mobile,4096,256,1,auto,58.3,512.97 ± 2.72,34.67 ± 0.05,8237,105,,0,target_ctx=32768
+llama.cpp,bonsai-mobile,32768,256,1,auto,352.2,402.70 ± 0.58,34.50 ± 0.01,9133,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,32768,13.1,190.2,33.6,,,6,0,model=bonsai-mobile turns=7 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,32768,17.5,124.3,33.1,,,8,0,model=bonsai-mobile turns=7 pass=yes kv=f16
+llama.cpp,unsloth-iq2xxs,512,256,1,auto,31.5,520.96 ± 1.22,33.65 ± 0.39,9025,105,,0,target_ctx=32768
+llama.cpp,unsloth-iq2xxs,4096,256,1,auto,61.9,470.00 ± 3.39,34.25 ± 0.03,9255,105,,0,target_ctx=32768
+llama.cpp,unsloth-iq2xxs,32768,256,1,auto,375.0,376.95 ± 0.66,34.05 ± 0.01,10151,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,32768,14.3,176.7,33.0,,,6,0,model=unsloth-iq2xxs turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,32768,18.5,118.8,32.5,,,7,0,model=unsloth-iq2xxs turns=6 pass=yes kv=f16
+llama.cpp,pocket-96x,512,256,1,auto,42.7,576.14 ± 1.51,33.86 ± 0.38,6777,105,,0,target_ctx=32768
+llama.cpp,pocket-96x,4096,256,1,auto,58.3,513.79 ± 2.59,34.33 ± 0.03,7003,105,,0,target_ctx=32768
+llama.cpp,pocket-96x,32768,256,1,auto,349.6,405.82 ± 0.24,34.21 ± 0.01,7899,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,32768,14.7,193.5,33.0,,,6,0,model=pocket-96x turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,32768,17.8,125.9,32.7,,,7,0,model=pocket-96x turns=6 pass=yes kv=f16

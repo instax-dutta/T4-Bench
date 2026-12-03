@@ -6,7 +6,7 @@ Inkling-2-Mini results report: engine matrix, single-card throughput, the two-GP
 - `docs/QUANT-INVENTORY.md` - stock-GGUF candidate families, T4 exclusions and the pass-1 shortlist
 
 ## Local Contracts
-- Every figure in `BENCHMARK-RESULTS.md` must match a row in `../results/inkling_results.csv`.
+- Every figure in `BENCHMARK-RESULTS.md` must match a row in `../results/inkling_results.csv` (b12633 baseline) or `../results/ora_results.csv` (b12858 pass).
 - `QUANT-INVENTORY.md` is a candidate ledger, not measured output; vendor claims must stay labelled as vendor claims.
 - The `-ngl 12` hybrid rows must never be presented as a two-GPU split; the report states the difference.
 - Mark non-working engines as measured failures with the observed error, never as untested.

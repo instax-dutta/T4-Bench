@@ -8,7 +8,7 @@ Hold the completed benchmark projects intact, sorted by subject, with their orig
 - `benchmarks/video-generation/**` - CogVideoX-2b, LTX 2B distilled and the abandoned LTX 13B attempt. Owned by its nested `AGENTS.md`.
 - `benchmarks/media/**` - generated benchmark images and videos in one deduplicated gzip archive with a hash manifest and extractor. Owned by its nested `AGENTS.md`.
 - `benchmarks/longcat-video-avatar/**` - PENDING: staged tooling and resume plan for LongCat-Video-Avatar-1.6 on 2x T4; paused on VM storage quota, no measured results yet. Owned by its nested `AGENTS.md`.
-- `benchmarks/inkling-2-mini/**` - COMPLETED baseline plus staged second pass: Inkling-2-Mini engine-x-quant matrix (llama.cpp b12633 prebuilt is the working baseline; 22-26 tok/s single-card; no cross-GPU split; vision at 37.3 s per image chat). Ora/stock-GGUF candidate ledger and runner are staged. Owned by its nested `AGENTS.md`.
+- `benchmarks/inkling-2-mini/**` - COMPLETED baseline plus completed stock-GGUF pass: Inkling-2-Mini engine-x-quant matrix (llama.cpp b12633 baseline 22-26 tok/s; b12858 stock pass 31.9-38.4 tok/s on nine quants, 32K context, agent loop 2/2). No cross-GPU split; vision at 37.3 s per image chat. Owned by its nested `AGENTS.md`.
 - `benchmarks/kromoss/**` - QUEUED: staged MOSS-Image 5B DiT sweep (diffusers 50-step and 8-step LoRA configs, ComfyUI bf16 and int8 W8A8); started 2026-11-22, aborted before first result when the VM session closed, to run on a future session. Owned by its nested `AGENTS.md`.
 
 ## Local Contracts

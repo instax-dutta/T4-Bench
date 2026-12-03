@@ -1,0 +1,12 @@
+ggml_cuda_init: found 2 CUDA devices (Total VRAM: 29823 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+  Device 1: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+load_backend: loaded CUDA backend from /workspace/llama_b12858/llama-b12858/libggml-cuda.so
+load_backend: loaded RPC backend from /workspace/llama_b12858/llama-b12858/libggml-rpc.so
+load_backend: loaded CPU backend from /workspace/llama_b12858/llama-b12858/libggml-cpu-skylakex.so
+| model                          |       size |     params | backend    | ngl |     sm |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | -----: | --------------: | -------------------: |
+| inkling2_loop ?B Q2_K - Medium |  10.00 GiB |    26.07 B | CUDA       |  99 |   none |          pp4096 |        496.05 ± 1.45 |
+| inkling2_loop ?B Q2_K - Medium |  10.00 GiB |    26.07 B | CUDA       |  99 |   none |           tg256 |         32.79 ± 0.05 |
+
+build: bf062c601 (12858)

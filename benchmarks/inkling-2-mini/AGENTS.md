@@ -29,14 +29,17 @@ b12633 (CUDA 12.8 prebuilt) is the working baseline: 22-26 t/s
 single-card generation on quants up to 12.7 GiB, vision at 37.3 s per
 image chat, no cross-GPU split exists for the 4-bit tiers. Results in
 `docs/BENCHMARK-RESULTS.md`, raw CSV in `results/`, session issue log
-in `tooling/ISSUES.md`. A second pass is staged for the Ora GGUFs and
-the broader stock-GGUF field; its candidate analysis is
-`docs/QUANT-INVENTORY.md`.
+in `tooling/ISSUES.md`. A second pass on llama.cpp b12858 completed
+2026-12-03: nine stock GGUFs ran at 31.9-38.4 t/s, all passed a two-task
+tool loop, and AP-IQ2_XXS failed to load because its NVFP4 tensors lack
+a weight scale. Candidate analysis: `docs/QUANT-INVENTORY.md`; raw rows:
+`results/ora_results.csv`.
 
 ## Ownership
 
 - `docs/BENCHMARK-RESULTS.md` - authoritative report (owned by `docs/AGENTS.md`)
-- `results/inkling_results.csv` - raw rows for every measurement
+- `results/inkling_results.csv` - raw rows for the b12633 baseline
+- `results/ora_results.csv` - raw rows for the b12858 stock-GGUF pass and agent tasks
 - `results/logs/` - llama-bench tables, attempt logs, vision logs and the recorded image-chat response
 - `tooling/bench_inkling.py` - driver: llama-bench wrapper with 1 Hz
   nvidia-smi peak sampling, Ollama /api/generate pass, vision end-to-end

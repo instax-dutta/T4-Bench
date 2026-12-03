@@ -7,21 +7,21 @@ The figures come from saved runs on the same machine.
 ## Headline: Inkling-2-Mini on Kaggle 2x T4
 
 Inkling-2-Mini (thinkingmachines, 26.4B mixture-of-experts, 3.4B active,
-looped transformer, multimodal) runs on ONE Tesla T4 via llama.cpp b12633
-(CUDA 12.8 prebuilt) with GGUF quants up to 12.7 GB:
-- Best all-round (recommended): AD-IQ2_M (uncens.) (8.06 GB) at 26.1 tok/s
-  generation, 341.8 tok/s prompt; vision works with the mmproj
-  projector at 37.3 s per image chat (14 GB peak).
-- Fastest measured: UD-IQ1_M (1-bit) at 26.5 tok/s, but 1-bit
-  quality is far below the recommended tier.
-- Quality ceiling on one card: UD-Q3_K_XL (12.69 GB) at 24.3 tok/s.
-- All six single-card quants measure 22.3-26.5 tok/s
-  (512-token prompt, 256 generated, 3 repetitions).
-- 4-bit quants (15.5-21.3 GB) do not fit one T4 and cannot be split across
-  both: llama.cpp tensor-split is not implemented for this architecture;
-  a GPU+CPU hybrid manages only 1.9-2.4 tok/s.
-- Ollama (MLX-only official tag; bundled runner lacks the architecture),
-  vLLM, SGLang and transformers all fail on this machine.
+looped transformer, multimodal) on ONE Tesla T4, stock llama.cpp b12858
+(CUDA 12.8 prebuilt), nine GGUFs that fit:
+- Fastest: drofn 8GB-32K (6.82 GB) at 38.39 tok/s
+  generation, 540.77 tok/s prompt, 7.7 GB peak;
+  32K context.
+- Reply speed across the nine working files: 31.9-38.39 tok/s.
+- Ora 2.6bpw and 2.4bpw: 34-36 tok/s; ISTA GSQ-RCO Q2_K_XL/IQ3_S: 33-36 tok/s;
+  Tensward R2D: 32.7 tok/s; Unsloth UD-IQ2_XXS: 34.1 tok/s; Bonsai QAT: 34.5 tok/s;
+  Pocket 96x: 34.2 tok/s at 7.7 GB peak.
+- 32K context works on the 6.8-8.0 GB files; 16K on the 10.6 GB files.
+- Agent smoke test: all nine working files passed both multi-file tool-loop tasks.
+- Vision: AD-IQ2_M + vision, one T4 still works at 37.3 s per image chat.
+- AP-IQ2_XXS failed to load on b12858: NVFP4 expert tensors have no weight scale.
+- vLLM is not a T4 comparison: Inkling support is nightly and needs SM80+; T4 is SM75.
+- Ollama, SGLang and transformers still fail on this machine.
 Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md
 
 ## Chat and coding models
@@ -31,7 +31,7 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | XHToken Spark-X2.5-1.7B | 100.0 | n/a | 1.3 | 1x T4 |
 | Qwen3-Coder-30B-A3B | 71.0 | 165.0 | 22.0 | 2x T4 split |
 | XHToken Spark-X2.5-4B | 54.0 | 1385.0 | 3.7 | 1x T4 |
-| Inkling-2-Mini AD-IQ2_M (multimodal) | 26.1 | 341.8 | 9.0 | 1x T4 |
+| Inkling-2-Mini drofn 8GB-32K (stock GGUF) | 38.39 | 540.77 | 7.7 | 1x T4 |
 | google Gemma 4 12B IT | 21.0 | 144.0 | 8.1 | 1x T4 |
 | Qwen3.8-27B | 13.0 | 52.0 | 17.7 | 2x T4 split |
 
@@ -113,6 +113,19 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | UD-IQ3_XXS | 10.86 | 23.0 | 310.3 | 11.8 |
 | AD-IQ3_S (uncens.) | 12.43 | 22.3 | 319.9 | 13.2 |
 
+## Inkling-2-Mini stock GGUF pass (llama.cpp b12858)
+| Quant | File GB | Reply tok/s | Prompt 512 | Prompt 4K | Prompt 16K/32K | VRAM GB | Agent |
+|---|---|---|---|---|---|---|---|
+| drofn 8GB-32K | 6.82 | 38.39 | 540.77 | 484.44 | 386.94 @ 32K | 7.7 | 2/2 |
+| Ora 2.4bpw | 7.23 | 35.33 | 565.62 | 498.19 | 396.74 @ 32K | 8.1 | 2/2 |
+| ISTA GSQ-RCO Q2_K_XL | 9.12 | 35.12 | 535.11 | 484.71 | 387.12 @ 32K | 9.4 | 2/2 |
+| Bonsai QAT v2 Mobile | 7.14 | 34.0 | 574.03 | 512.97 | 402.7 @ 32K | 7.8 | 2/2 |
+| Ora 2.6bpw | 7.87 | 33.95 | 532.14 | 471.76 | 385.3 @ 32K | 8.8 | 2/2 |
+| Pocket 96x | 5.7 | 33.86 | 576.14 | 513.79 | 405.82 @ 32K | 6.6 | 2/2 |
+| Unsloth UD-IQ2_XXS | 7.9 | 33.65 | 520.96 | 470.0 | 376.95 @ 32K | 8.8 | 2/2 |
+| ISTA GSQ-RCO IQ3_S | 10.64 | 32.04 | 537.44 | 485.75 | 435.9 @ 16K | 10.9 | 2/2 |
+| Tensward R2D 2-bit | 10.01 | 31.9 | 542.65 | 496.05 | 442.97 @ 16K | 10.3 | 2/2 |
+
 ## Inkling-2-Mini vision
 | Configuration | Seconds per image chat | VRAM GB | Result |
 |---|---|---|---|
@@ -133,12 +146,12 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 ## Inference engines on 2x T4
 | # | Engine | Status | Best measured | What it ran |
 |---|---|---|---|---|
-| 1 | llama.cpp (GGUF text) | works | 26.5 tok/s with vision (Inkling-2-Mini) | 26.5 tok/s on Inkling-2-Mini with vision at 37.3 s per image chat; 22.9 tok/s on Ternary 27B on both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not |
+| 1 | llama.cpp (GGUF text) | works | 38.39 tok/s text (Inkling-2-Mini) | 38.39 tok/s on drofn 8GB-32K at 32K context; 26.5 tok/s on the older Inkling quant with vision at 37.3 s per image chat; 22.9 tok/s on Ternary 27B on both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not |
 | 2 | stable-diffusion.cpp (GGUF image) | works | 374 images/hour (FLUX.2 klein) | 374 images/hour (FLUX.2 klein); native 4096px H3 at 5.5 images/hour; all four image models and every measured H3 track; build from source with the architecture pinned to sm_75 |
 | 3 | diffusers (video and native pipelines) | works | 27.6 s per warm clip (LTX 2B) | LTX 2B distilled at 27.6 s per warm clip; CogVideoX-2b at 1053 s; the video project; no FP4/FP8 checkpoints on T4 (Inkling native needs ~53 GB dequant) |
 | 4 | Ollama | works, lags new archs | 119 tok/s (LFM2.5-8B-A1B, warm) | 119 tok/s on LiquidAI LFM2.5-8B-A1B (warm server); the chat leaderboard; fails on inkling2_loop and MLX-only tags |
 | 5 | ComfyUI | attempted, not completed | queued for the Kromoss sweep | H3 track: needs a GGUF-aware workflow and a nonstandard encoder; queued for Kromoss |
-| 6 | vLLM | failed | rejects the Inkling GGUF | rejects the Inkling GGUF at config validation; excluded in the H3 plan for sm_75 |
+| 6 | vLLM | failed | SM75 unsupported (needs SM80+ nightly) | Inkling support is nightly and SM80+; the T4 is SM75, so this GGUF path is not a vLLM comparison |
 | 7 | SGLang | failed | no Python 3.13 / CUDA 13 wheel | no wheel for Python 3.13 / CUDA 13; excluded in the H3 plan for sm_75 |
 | 8 | raw transformers | limited | unknown model type on newest archs | component library behind diffusers; unknown model type on the newest architectures |
 | 9 | WanGP | not benchmarkable | interactive launcher only | interactive Gradio launcher only; no headless reproducible call |

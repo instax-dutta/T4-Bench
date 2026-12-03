@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build website/data.js from the unified benchmark CSV/JSON artifacts."""
-import csv, json, statistics
+import csv, json, re, statistics
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -176,12 +176,65 @@ inkling_vision = [
      "peakVramMiB": 513, "result": "context creation out of memory"},
 ]
 
+# --- inkling stock-GGUF pass (llama.cpp b12858) ----------------------------
+ora_rows = read_csv(BASE / "benchmarks/inkling-2-mini/results/ora_results.csv")
+ora_names = {
+    "ora-2.6bpw": "Ora 2.6bpw", "ora-2.4bpw": "Ora 2.4bpw",
+    "ista-q2kxl": "ISTA GSQ-RCO Q2_K_XL", "ista-iq3s": "ISTA GSQ-RCO IQ3_S",
+    "tensward-r2d": "Tensward R2D 2-bit", "drofn-32k": "drofn 8GB-32K",
+    "bonsai-mobile": "Bonsai QAT v2 Mobile", "unsloth-iq2xxs": "Unsloth UD-IQ2_XXS",
+    "pocket-96x": "Pocket 96x",
+}
+ora_sizes = {
+    "ora-2.6bpw": 7.87, "ora-2.4bpw": 7.23, "ista-q2kxl": 9.12,
+    "ista-iq3s": 10.64, "tensward-r2d": 10.01, "drofn-32k": 6.82,
+    "bonsai-mobile": 7.14, "unsloth-iq2xxs": 7.90, "pocket-96x": 5.70,
+}
+
+
+def first_tok(v):
+    return round(float(v.split("±")[0].strip()), 2) if str(v).strip() else None
+
+
+ora_by = {}
+ora_agent = {}
+for r in ora_rows:
+    q = r["quant"]
+    if r["engine"] == "llama.cpp" and r["exit_code"] == "0":
+        ora_by.setdefault(q, {})[r["pp"]] = r
+    elif r["engine"] == "llama.cpp-agent":
+        m = re.search(r"model=([^ ]+)", r["note"])
+        if m and "pass=yes" in r["note"]:
+            ora_agent[m.group(1)] = ora_agent.get(m.group(1), 0) + 1
+
+inkling_pass = []
+for q, by in ora_by.items():
+    base = by.get("512")
+    if not base:
+        continue
+    long_ctx = 32768 if "32768" in by else 16384 if "16384" in by else None
+    long_row = by.get(str(long_ctx)) if long_ctx else None
+    inkling_pass.append({
+        "id": q, "name": ora_names.get(q, q), "sizeGiB": ora_sizes.get(q, 0),
+        "pp": first_tok(base["prompt_tok_s"]), "tg": first_tok(base["decode_tok_s"]),
+        "pp4096": first_tok(by.get("4096", {}).get("prompt_tok_s", "")),
+        "ppLong": first_tok(long_row["prompt_tok_s"]) if long_row else None,
+        "longCtx": long_ctx,
+        "peakVramMiB": int(num(base["peak_gpu0_mib"])),
+        "agent": f"{ora_agent.get(q, 0)}/2",
+    })
+inkling_pass.sort(key=lambda m: -m["tg"])
+inkling_failed = [{
+    "name": "AP-IQ2_XXS",
+    "note": "llama.cpp b12858: tensor blk.5.ffn_down_exps.weight of type nvfp4 requires a weight scale; the file does not load",
+}]
+
 # Build-time join: the recommended Inkling quant takes its place in the chat
 # leaderboard. The entry comes from the inkling-2-mini project's CSV at build
 # time; extracted.json (a completed project's artifact) is never edited.
-_ink_chat = next(m for m in inkling_single if "AD-IQ2_M" in m["id"])
+_ink_chat = max(inkling_pass, key=lambda m: m["tg"])
 EXTRA["llmScoreboard"].append({
-    "model": "Inkling-2-Mini AD-IQ2_M (multimodal)",
+    "model": f"Inkling-2-Mini {_ink_chat['name']} (stock GGUF)",
     "sizeGB": _ink_chat["sizeGiB"],
     "vramGB": round(_ink_chat["peakVramMiB"] / 1024, 1),
     "decodeTokS": _ink_chat["tg"],
@@ -190,7 +243,7 @@ EXTRA["llmScoreboard"].append({
 })
 
 data = {
-    "generated": "2026-11-22",
+    "generated": "2026-12-03",
     "server": {"gpus": 2, "gpu": "Tesla T4 15360 MiB", "arch": "sm_75 Turing",
                "ramGiB": 31, "cuda": "13.0", "torch": "2.11.0+cu130"},
     "imageModels": image_models,
@@ -218,8 +271,12 @@ data = {
                        "only 1.9-2.4 tok/s."),
         "vision": inkling_vision,
         "negatives": inkling_negatives,
-        "engine": "llama.cpp b12633 (CUDA 12.8 prebuilt) is the only engine "
-                  "that runs Inkling-2-Mini on T4",
+        "engine": "llama.cpp is the only engine path: b12633 baseline and b12858 stock pass",
+        "pass": {
+            "single": inkling_pass,
+            "failed": inkling_failed,
+            "engine": "llama.cpp b12858 (CUDA 12.8 prebuilt), stock GGUF",
+        },
     },
     "agentConcurrency": EXTRA["agentConcurrency"],
     "toolEval": EXTRA["toolEval"],
@@ -233,13 +290,15 @@ data = {
         "Images were tested at 1024x1024. Video clips were kept short and used each model's normal preset.",
         "We stopped the 13B video run halfway through its download. The Kaggle session ran out of writable space at 57 of 93 GB, so this says nothing about the model itself.",
         "Most timings include a fresh model load. Rows marked warm or batched reuse a model that is already loaded.",
-        "Inkling speeds are token generation with a 512-token prompt and 256 generated tokens. The looped model cannot fully disable its reasoning, so per-answer time is longer than tokens-per-second suggests.",
+        "Inkling speeds are token generation with 512, 4096 and 16K-32K prompts and 256 generated tokens (3 repetitions). Agent rows are two multi-file tool-loop tasks, not a full coding benchmark.",
         "Inkling 4-bit quants were only measured in a GPU-plus-CPU hybrid at 1.9-2.4 tokens per second, because llama.cpp has no way to split this architecture across both T4s.",
+        "AP-IQ2_XXS did not load on llama.cpp b12858: its file contains NVFP4 expert tensors with no weight scale, so it is a failure row, not a slow result.",
     ],
 }
 
 # --- engines (ranked from measured results across all projects) --------------
 _vision_ok = next(v for v in inkling_vision if v["result"] == "works")
+_ink_pass_best = max(inkling_pass, key=lambda m: m["tg"])
 _llm_best = max(EXTRA["llmScoreboard"], key=lambda m: m["decodeTokS"])
 _tern_dual = EXTRA["ternary"]["dualT4"][0]
 _h3_wall = data["h3"]["native4096"][0]["wall"]
@@ -254,8 +313,9 @@ data["engines"] = {
     "inference": [
         {"rank": 1, "engine": "llama.cpp (GGUF text)",
          "status": "works",
-         "best": "26.5 tok/s with vision (Inkling-2-Mini)",
-         "runs": (f"26.5 tok/s on Inkling-2-Mini with vision at {_vision_ok['wallS']} s per image chat; "
+         "best": f"{_ink_pass_best['tg']} tok/s text (Inkling-2-Mini)",
+         "runs": (f"{_ink_pass_best['tg']} tok/s on {_ink_pass_best['name']} at 32K context; "
+                  f"26.5 tok/s on the older Inkling quant with vision at {_vision_ok['wallS']} s per image chat; "
                   f"{_tern_dual['tg128']} tok/s on Ternary 27B on both T4s; also the runner inside "
                   "Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works "
                   "on CUDA 13.0, the 13.5 flavor does not")},
@@ -279,8 +339,8 @@ data["engines"] = {
          "best": "queued for the Kromoss sweep",
          "runs": "H3 track: needs a GGUF-aware workflow and a nonstandard encoder; queued for Kromoss"},
         {"rank": 6, "engine": "vLLM", "status": "failed",
-         "best": "rejects the Inkling GGUF",
-         "runs": "rejects the Inkling GGUF at config validation; excluded in the H3 plan for sm_75"},
+         "best": "SM75 unsupported (needs SM80+ nightly)",
+         "runs": "Inkling support is nightly and SM80+; the T4 is SM75, so this GGUF path is not a vLLM comparison"},
         {"rank": 7, "engine": "SGLang", "status": "failed",
          "best": "no Python 3.13 / CUDA 13 wheel",
          "runs": "no wheel for Python 3.13 / CUDA 13; excluded in the H3 plan for sm_75"},

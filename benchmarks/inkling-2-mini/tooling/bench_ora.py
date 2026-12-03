@@ -71,8 +71,12 @@ def sampler():
 
 
 def row(**kw):
+    new = not os.path.exists(CSV) or os.path.getsize(CSV) == 0
     with open(CSV, "a", newline="") as f:
-        csv.writer(f).writerow([kw.get(k, "") for k in HEADER])
+        w = csv.writer(f)
+        if new:
+            w.writerow(HEADER)
+        w.writerow([kw.get(k, "") for k in HEADER])
     try:
         subprocess.run(["cp", CSV, "/kaggle/working/ora_results.csv"], timeout=30)
     except Exception:

@@ -54,6 +54,11 @@ sections.append(("MiniMax-H3 memory", ["Precision", "GB", "Fits one T4"],
 sections.append(("Inkling-2-Mini, single T4", ["Quant", "File GB", "Reply tok/s", "Prompt tok/s", "VRAM GB"],
     [[m["name"], m["sizeGiB"], m["tg"], m["pp"], round(m["peakVramMiB"] / 1024, 1)]
      for m in D["inkling"]["single"]]))
+sections.append(("Inkling-2-Mini stock GGUF pass (llama.cpp b12858)",
+    ["Quant", "File GB", "Reply tok/s", "Prompt 512", "Prompt 4K", "Prompt 16K/32K", "VRAM GB", "Agent"],
+    [[m["name"], m["sizeGiB"], m["tg"], m["pp"], m["pp4096"],
+      f"{m['ppLong']} @ {round(m['longCtx'] / 1024)}K", round(m["peakVramMiB"] / 1024, 1), m["agent"]]
+     for m in D["inkling"]["pass"]["single"]]))
 sections.append(("Inkling-2-Mini vision", ["Configuration", "Seconds per image chat", "VRAM GB", "Result"],
     [[v["config"], v["wallS"] if v["wallS"] != "" else "n/a",
       round(v["peakVramMiB"] / 1024, 1), v["result"]] for v in D["inkling"]["vision"]]))
@@ -62,29 +67,29 @@ sections.append(("Inkling-2-Mini engines that fail on T4", ["Engine", "Observed 
 
 # --- Inkling headline block (generated from data.js so it never drifts) ------
 ink = D["inkling"]
-fastest = max(ink["single"], key=lambda m: m["tg"])
-best = next(m for m in ink["single"] if "AD-IQ2_M" in m["id"])
-q3 = next(m for m in ink["single"] if "Q3_K_XL" in m["id"])
+pass_rows = ink.get("pass", {}).get("single", [])
+failed = ink.get("pass", {}).get("failed", [])
+fastest = max(pass_rows, key=lambda m: m["tg"]) if pass_rows else max(ink["single"], key=lambda m: m["tg"])
 vision_ok = next(v for v in ink["vision"] if v["result"] == "works")
-tgs = [m["tg"] for m in ink["single"]]
+tgs = [m["tg"] for m in pass_rows] if pass_rows else [m["tg"] for m in ink["single"]]
+agent_all = all(m.get("agent") == "2/2" for m in pass_rows)
 ink_headline = [
     "Inkling-2-Mini (thinkingmachines, 26.4B mixture-of-experts, 3.4B active,",
-    "looped transformer, multimodal) runs on ONE Tesla T4 via llama.cpp b12633",
-    f"(CUDA 12.8 prebuilt) with GGUF quants up to 12.7 GB:",
-    f"- Best all-round (recommended): {best['name']} ({best['sizeGiB']} GB) at {best['tg']} tok/s",
-    f"  generation, {best['pp']} tok/s prompt; vision works with the mmproj",
-    f"  projector at {vision_ok['wallS']} s per image chat"
-    f" ({round(vision_ok['peakVramMiB']/1024)} GB peak).",
-    f"- Fastest measured: {fastest['name']} at {fastest['tg']} tok/s, but 1-bit",
-    "  quality is far below the recommended tier.",
-    f"- Quality ceiling on one card: UD-Q3_K_XL ({q3['sizeGiB']} GB) at {q3['tg']} tok/s.",
-    f"- All six single-card quants measure {min(tgs)}-{max(tgs)} tok/s",
-    "  (512-token prompt, 256 generated, 3 repetitions).",
-    "- 4-bit quants (15.5-21.3 GB) do not fit one T4 and cannot be split across",
-    "  both: llama.cpp tensor-split is not implemented for this architecture;",
-    "  a GPU+CPU hybrid manages only 1.9-2.4 tok/s.",
-    "- Ollama (MLX-only official tag; bundled runner lacks the architecture),",
-    "  vLLM, SGLang and transformers all fail on this machine.",
+    "looped transformer, multimodal) on ONE Tesla T4, stock llama.cpp b12858",
+    "(CUDA 12.8 prebuilt), nine GGUFs that fit:",
+    f"- Fastest: {fastest['name']} ({fastest['sizeGiB']} GB) at {fastest['tg']} tok/s",
+    f"  generation, {fastest['pp']} tok/s prompt, {round(fastest['peakVramMiB']/1024, 1)} GB peak;",
+    f"  {fastest.get('longCtx', 32768)//1024}K context.",
+    f"- Reply speed across the nine working files: {min(tgs)}-{max(tgs)} tok/s.",
+    "- Ora 2.6bpw and 2.4bpw: 34-36 tok/s; ISTA GSQ-RCO Q2_K_XL/IQ3_S: 33-36 tok/s;",
+    "  Tensward R2D: 32.7 tok/s; Unsloth UD-IQ2_XXS: 34.1 tok/s; Bonsai QAT: 34.5 tok/s;",
+    "  Pocket 96x: 34.2 tok/s at 7.7 GB peak.",
+    f"- {fastest.get('longCtx', 32768)//1024}K context works on the 6.8-8.0 GB files; 16K on the 10.6 GB files.",
+    f"- Agent smoke test: {'all nine' if agent_all else 'most'} working files passed both multi-file tool-loop tasks.",
+    f"- Vision: {vision_ok['config']} still works at {vision_ok['wallS']} s per image chat.",
+    "- AP-IQ2_XXS failed to load on b12858: NVFP4 expert tensors have no weight scale.",
+    "- vLLM is not a T4 comparison: Inkling support is nightly and needs SM80+; T4 is SM75.",
+    "- Ollama, SGLang and transformers still fail on this machine.",
     "Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
 ]
 ink_html = ("<h2 style='font-family:Georgia,serif;margin-top:38px'>Inkling-2-Mini on Kaggle 2x T4</h2>"
@@ -101,17 +106,17 @@ sections.append(("Fine-tuning engines on 2x T4", ["#", "Engine", "Status", "Best
 html_parts = ["""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>All benchmark data: T4-Bench</title>
-<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including the Inkling-2-Mini multimodal sweep at 26 tokens/second.">
+<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including the Inkling-2-Mini stock-GGUF pass at 38.4 tokens/second on one T4.">
 <link rel="canonical" href="https://t4b.sdad.pro/benchmarks.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230E1110'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">""" + json.dumps({
   "@context": "https://schema.org", "@type": "Dataset",
   "name": "T4-Bench: Kaggle 2x Tesla T4 benchmark results",
-  "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs. Includes the Inkling-2-Mini engine sweep: 22-26 tokens/second single-card with GGUF quants up to 12.7 GB, vision at 37.3 s per image chat, no cross-GPU split for larger quants.",
+  "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs. Includes the Inkling-2-Mini stock-GGUF pass: 31.9-38.4 tokens/second single-card on nine quants, 16K-32K context, a two-task tool loop, and the AP-IQ2_XXS load failure.",
   "url": BASE + "/benchmarks.html",
   "creator": {"@type": "Organization", "name": "T4-Bench", "url": BASE},
-  "datePublished": "2026-11-22",
+  "datePublished": "2026-12-03",
   "variableMeasured": ["images per hour", "seconds per clip", "tokens per second", "seconds per image chat", "peak graphics memory", "quality score"]
 }, indent=2) + """</script></head><body>
 <header class="topbar"><a class="brand" href="/">T4<span>-</span>BENCH</a><nav><a href="/">Home</a><a href="llms.txt">llms.txt</a><a href="llms-full.txt">Full text</a></nav></header>

@@ -106,6 +106,27 @@ two processes on two cards (one model per card, never a split).
   VRAM, turn counts and pass/fail go into `BENCHMARK-RESULTS.md` and the
   website.
 
+## Measured outcome (2026-12-03)
+
+The pass completed on one T4 with llama.cpp b12858. All nine working
+files passed both multi-file agent tasks.
+
+| Model | GiB | tg256 t/s | Long prompt | Peak | Agent |
+|---|---:|---:|---:|---:|---|
+| drofn 8GB-32K | 6.82 | 38.39 | 386.94 @ 32K | 7.7 GiB | 2/2 |
+| Ora 2.4bpw | 7.23 | 35.33 | 396.74 @ 32K | 8.1 GiB | 2/2 |
+| ISTA Q2_K_XL | 9.12 | 35.12 | 387.12 @ 32K | 9.4 GiB | 2/2 |
+| Bonsai QAT v2 Mobile | 7.14 | 34.00 | 402.70 @ 32K | 7.8 GiB | 2/2 |
+| Ora 2.6bpw | 7.87 | 33.95 | 385.30 @ 32K | 8.8 GiB | 2/2 |
+| Pocket 96x | 5.70 | 33.86 | 405.82 @ 32K | 6.6 GiB | 2/2 |
+| Unsloth UD-IQ2_XXS | 7.90 | 33.65 | 376.95 @ 32K | 8.8 GiB | 2/2 |
+| ISTA IQ3_S | 10.64 | 32.04 | 435.90 @ 16K | 10.9 GiB | 2/2 |
+| Tensward R2D | 10.01 | 31.90 | 442.97 @ 16K | 10.3 GiB | 2/2 |
+
+AP-IQ2_XXS failed to load on b12858: `blk.5.ffn_down_exps.weight` is
+NVFP4 and has no weight scale in the file. It is a failure row, not a
+slow result. Full table and method: `docs/BENCHMARK-RESULTS.md`.
+
 ## Sources
 
 - https://huggingface.co/models?search=Inkling-2-Mini&filter=gguf

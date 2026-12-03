@@ -202,9 +202,9 @@ def run_task(root, task, port, ctx, kv):
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    gguf, label = sys.argv[2], sys.argv[3]
-    ctx = int(sys.argv[4]) if len(sys.argv) > 4 else 16384
-    kv = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] != "-" else ""
+    gguf, label = sys.argv[1], sys.argv[2]
+    ctx = int(sys.argv[3]) if len(sys.argv) > 3 else 16384
+    kv = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != "-" else ""
     os.makedirs(bo.LOGS, exist_ok=True)
     if not os.path.exists(bo.CSV):
         import csv

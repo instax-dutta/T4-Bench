@@ -147,3 +147,22 @@ Practical verdict for Kaggle-T4 users: run the uncensored build at
 headroom) on a single T4**; the 4-bit tiers are unusable here and no
 cross-card split exists. Q3_K_XL is the quality-throughput sweet spot at
 24.3 t/s if the censored base is acceptable.
+
+## Stock-GGUF pass (b12858, 2026-12-03)
+
+- `llama-bench` has no `-c` flag. Context is sized from `-p` and `-n`;
+  passing `-c` silently makes the row fail, so the driver records
+  `ctx=auto` and uses the prompt length as the target.
+- A missing cudart directory in `LD_LIBRARY_PATH` does not fail loudly:
+  b12858 loads the CPU backend only and reports `Available devices: none`.
+  The pass exports the b12858 cudart directory explicitly.
+- An empty CSV created by `touch` bypassed the header writer. `row()` now
+  writes the header whenever the file is empty.
+- AP-IQ2_XXS fails to load: `tensor 'blk.5.ffn_down_exps.weight' of type
+  nvfp4 requires a weight scale, but 'blk.5.ffn_down_exps.scale' is
+  missing`. The file is not usable on stock b12858.
+- All nine working files (5.70-10.64 GiB) ran one T4 at 31.9-38.4 t/s and
+  passed both multi-file agent tasks. Raw CSV: `results/ora_results.csv`.
+- b12858 + 32K context: drofn 8GB-32K at 386.94 t/s prompt and 38.98 t/s
+  generation, 9043 MiB peak; Ora 2.6bpw at 385.30 t/s and 34.51 t/s,
+  10191 MiB peak.

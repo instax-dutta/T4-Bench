@@ -29,6 +29,8 @@ reads:
 - `../benchmarks/video-generation/benchmark/results.csv`
 - `../benchmarks/video-generation/benchmark/server-archive/results/clip_scores.json`
 - `../benchmarks/minimax-h3-image/benchmark/results-summary.csv`
+- `../benchmarks/inkling-2-mini/results/inkling_results.csv`
+- `../benchmarks/inkling-2-mini/results/ora_results.csv`
 
 and writes `data.js`. Re-run it if the source data changes.
 

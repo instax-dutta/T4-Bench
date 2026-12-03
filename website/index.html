@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T4-Bench: What runs on two Kaggle T4s</title>
-<meta name="description" content="Measured image, video, LLM, agent and fine-tuning benchmarks on a Kaggle 2x Tesla T4 notebook, including the Inkling-2-Mini multimodal engine sweep at 26 tokens/second with vision.">
+<meta name="description" content="Measured image, video, LLM, agent and fine-tuning benchmarks on a Kaggle 2x Tesla T4 notebook, including Inkling-2-Mini at 38.4 tokens/second on one T4 with stock llama.cpp b12858 and a coding-agent tool loop.">
 <link rel="canonical" href="https://t4b.sdad.pro/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="T4-Bench: What runs on two Kaggle T4s">
-<meta property="og:description" content="Measured image, video, LLM, agent and fine-tuning benchmarks on a Kaggle 2x Tesla T4 notebook, including Inkling-2-Mini at 26 tokens/second with vision.">
+<meta property="og:description" content="Measured image, video, LLM, agent and fine-tuning benchmarks on a Kaggle 2x Tesla T4 notebook, including Inkling-2-Mini at 38.4 tokens/second on one T4 with stock llama.cpp b12858.">
 <meta property="og:url" content="https://t4b.sdad.pro/">
 <meta property="og:image" content="https://t4b.sdad.pro/assets/og-card.jpg">
 <meta property="og:logo" content="https://t4b.sdad.pro/assets/og-logo.webp">
@@ -30,7 +30,7 @@
     "name": "T4-Bench",
     "url": "https://t4b.sdad.pro/"
   },
-  "datePublished": "2026-11-22",
+  "datePublished": "2026-12-03",
   "variableMeasured": [
     "images per hour",
     "seconds per clip",
@@ -73,7 +73,7 @@
       "name": "Can Inkling-2-Mini run on Kaggle T4s?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, with GGUF quants up to 12.7 GB on a single T4 via llama.cpp b12633: 22 to 26 tokens per second, and vision works at 37.3 seconds per image chat with the AD-IQ2_M quant. Ollama, vLLM, SGLang and transformers all fail on this box, and 4-bit quants have no cross-GPU split."
+        "text": "Yes. With stock llama.cpp b12858 on one T4, nine Inkling-2-Mini GGUFs from 5.70 to 10.64 GiB run at 31.9 to 38.4 tokens per second; the 6.8-8.0 GiB files hold 32K context, and all nine passed a two-task coding-agent loop. Vision still works at 37.3 seconds per image chat with the older AD-IQ2_M quant. vLLM needs SM80+ nightly, so T4 cannot use it; 4-bit quants have no cross-GPU split."
       }
     },
     {
@@ -154,10 +154,10 @@
 </section>
 
 <section class="chapter" id="inkling">
-  <div class="chapter-head"><span class="num">02</span><div><h2>Inkling-2-Mini on one card</h2><p>A looped 26B mixture-of-experts model with vision, measured across every quant that fits.</p></div></div>
+  <div class="chapter-head"><span class="num">02</span><div><h2>Inkling-2-Mini on one card</h2><p>Stock llama.cpp b12858, ten GGUFs tested, nine working, 32K context and a two-task agent loop.</p></div></div>
   <div class="grid-2">
     <div class="panel">
-      <div class="panel-head"><h3>Reply speed by quant</h3><span class="hint">Single T4 · higher is better</span></div>
+      <div class="panel-head"><h3>Reply speed by quant</h3><span class="hint">Single T4 · 512-token prompt</span></div>
       <div class="bars" id="inkling-bars"></div>
     </div>
     <mx-clip src="assets/inkling-speed.mp4" poster="assets/inkling-speed-poster.jpg" caption="Reply speed by quant, one T4"></mx-clip>
@@ -170,7 +170,7 @@
     <mx-clip src="assets/inkling-wall.mp4" poster="assets/inkling-wall-poster.jpg" caption="Quant size versus one T4"></mx-clip>
   </div>
   <p class="verdict" id="inkling-verdict"></p>
-  <p class="small">Quants are Unsloth Mainline GGUFs and AtomicChat uncensored builds. The 12 middle layers run three times per token, so each answer also spends time in hidden reasoning. There is no way to split the oversized quants across both T4s.</p>
+  <p class="small">Quants are stock llama.cpp b12858 GGUFs: Ora, ISTA GSQ-RCO, Tensward, drofn, Bonsai, Unsloth and Pocket. The 12 middle layers run three times per token, so each answer also spends time in hidden reasoning. There is no way to split the oversized quants across both T4s. AP-IQ2_XXS is excluded because its NVFP4 tensors have no weight scale and the file does not load.</p>
   <div class="table-wrap"><table id="inkling-table"></table></div>
   <div class="table-wrap"><table id="inkling-size-table"></table></div>
   <div class="table-wrap"><table id="inkling-vision-table"></table></div>

@@ -1,5 +1,5 @@
 window.BENCH_DATA = {
-  "generated": "2026-11-22",
+  "generated": "2026-12-03",
   "server": {
     "gpus": 2,
     "gpu": "Tesla T4 15360 MiB",
@@ -359,11 +359,11 @@ window.BENCH_DATA = {
       "gpus": "2x T4 split"
     },
     {
-      "model": "Inkling-2-Mini AD-IQ2_M (multimodal)",
-      "sizeGB": 8.06,
-      "vramGB": 9.0,
-      "decodeTokS": 26.1,
-      "prefillTokS": 341.8,
+      "model": "Inkling-2-Mini drofn 8GB-32K (stock GGUF)",
+      "sizeGB": 6.82,
+      "vramGB": 7.7,
+      "decodeTokS": 38.39,
+      "prefillTokS": 540.77,
       "gpus": "1x T4"
     }
   ],
@@ -528,7 +528,126 @@ window.BENCH_DATA = {
         "You can update Transformers with the command `pip install --upgr"
       ]
     ],
-    "engine": "llama.cpp b12633 (CUDA 12.8 prebuilt) is the only engine that runs Inkling-2-Mini on T4"
+    "engine": "llama.cpp is the only engine path: b12633 baseline and b12858 stock pass",
+    "pass": {
+      "single": [
+        {
+          "id": "drofn-32k",
+          "name": "drofn 8GB-32K",
+          "sizeGiB": 6.82,
+          "pp": 540.77,
+          "tg": 38.39,
+          "pp4096": 484.44,
+          "ppLong": 386.94,
+          "longCtx": 32768,
+          "peakVramMiB": 7917,
+          "agent": "2/2"
+        },
+        {
+          "id": "ora-2.4bpw",
+          "name": "Ora 2.4bpw",
+          "sizeGiB": 7.23,
+          "pp": 565.62,
+          "tg": 35.33,
+          "pp4096": 498.19,
+          "ppLong": 396.74,
+          "longCtx": 32768,
+          "peakVramMiB": 8337,
+          "agent": "2/2"
+        },
+        {
+          "id": "ista-q2kxl",
+          "name": "ISTA GSQ-RCO Q2_K_XL",
+          "sizeGiB": 9.12,
+          "pp": 535.11,
+          "tg": 35.12,
+          "pp4096": 484.71,
+          "ppLong": 387.12,
+          "longCtx": 32768,
+          "peakVramMiB": 9657,
+          "agent": "2/2"
+        },
+        {
+          "id": "bonsai-mobile",
+          "name": "Bonsai QAT v2 Mobile",
+          "sizeGiB": 7.14,
+          "pp": 574.03,
+          "tg": 34.0,
+          "pp4096": 512.97,
+          "ppLong": 402.7,
+          "longCtx": 32768,
+          "peakVramMiB": 8007,
+          "agent": "2/2"
+        },
+        {
+          "id": "ora-2.6bpw",
+          "name": "Ora 2.6bpw",
+          "sizeGiB": 7.87,
+          "pp": 532.14,
+          "tg": 33.95,
+          "pp4096": 471.76,
+          "ppLong": 385.3,
+          "longCtx": 32768,
+          "peakVramMiB": 9023,
+          "agent": "2/2"
+        },
+        {
+          "id": "pocket-96x",
+          "name": "Pocket 96x",
+          "sizeGiB": 5.7,
+          "pp": 576.14,
+          "tg": 33.86,
+          "pp4096": 513.79,
+          "ppLong": 405.82,
+          "longCtx": 32768,
+          "peakVramMiB": 6777,
+          "agent": "2/2"
+        },
+        {
+          "id": "unsloth-iq2xxs",
+          "name": "Unsloth UD-IQ2_XXS",
+          "sizeGiB": 7.9,
+          "pp": 520.96,
+          "tg": 33.65,
+          "pp4096": 470.0,
+          "ppLong": 376.95,
+          "longCtx": 32768,
+          "peakVramMiB": 9025,
+          "agent": "2/2"
+        },
+        {
+          "id": "ista-iq3s",
+          "name": "ISTA GSQ-RCO IQ3_S",
+          "sizeGiB": 10.64,
+          "pp": 537.44,
+          "tg": 32.04,
+          "pp4096": 485.75,
+          "ppLong": 435.9,
+          "longCtx": 16384,
+          "peakVramMiB": 11179,
+          "agent": "2/2"
+        },
+        {
+          "id": "tensward-r2d",
+          "name": "Tensward R2D 2-bit",
+          "sizeGiB": 10.01,
+          "pp": 542.65,
+          "tg": 31.9,
+          "pp4096": 496.05,
+          "ppLong": 442.97,
+          "longCtx": 16384,
+          "peakVramMiB": 10537,
+          "agent": "2/2"
+        }
+      ],
+      "failed": [
+        {
+          "name": "AP-IQ2_XXS",
+          "note": "llama.cpp b12858: tensor blk.5.ffn_down_exps.weight of type nvfp4 requires a weight scale; the file does not load"
+        }
+      ],
+      "engine": "llama.cpp b12858 (CUDA 12.8 prebuilt), stock GGUF"
+    }
   },
   "agentConcurrency": [
     {
@@ -723,8 +842,9 @@ window.BENCH_DATA = {
     "Images were tested at 1024x1024. Video clips were kept short and used each model's normal preset.",
     "We stopped the 13B video run halfway through its download. The Kaggle session ran out of writable space at 57 of 93 GB, so this says nothing about the model itself.",
     "Most timings include a fresh model load. Rows marked warm or batched reuse a model that is already loaded.",
-    "Inkling speeds are token generation with a 512-token prompt and 256 generated tokens. The looped model cannot fully disable its reasoning, so per-answer time is longer than tokens-per-second suggests.",
-    "Inkling 4-bit quants were only measured in a GPU-plus-CPU hybrid at 1.9-2.4 tokens per second, because llama.cpp has no way to split this architecture across both T4s."
+    "Inkling speeds are token generation with 512, 4096 and 16K-32K prompts and 256 generated tokens (3 repetitions). Agent rows are two multi-file tool-loop tasks, not a full coding benchmark.",
+    "Inkling 4-bit quants were only measured in a GPU-plus-CPU hybrid at 1.9-2.4 tokens per second, because llama.cpp has no way to split this architecture across both T4s.",
+    "AP-IQ2_XXS did not load on llama.cpp b12858: its file contains NVFP4 expert tensors with no weight scale, so it is a failure row, not a slow result."
   ],
   "engines": {
     "inference": [
@@ -732,8 +852,8 @@ window.BENCH_DATA = {
         "rank": 1,
         "engine": "llama.cpp (GGUF text)",
         "status": "works",
-        "best": "26.5 tok/s with vision (Inkling-2-Mini)",
-        "runs": "26.5 tok/s on Inkling-2-Mini with vision at 37.3 s per image chat; 22.9 tok/s on Ternary 27B on both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not"
+        "best": "38.39 tok/s text (Inkling-2-Mini)",
+        "runs": "38.39 tok/s on drofn 8GB-32K at 32K context; 26.5 tok/s on the older Inkling quant with vision at 37.3 s per image chat; 22.9 tok/s on Ternary 27B on both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not"
       },
       {
         "rank": 2,
@@ -767,8 +887,8 @@ window.BENCH_DATA = {
         "rank": 6,
         "engine": "vLLM",
         "status": "failed",
-        "best": "rejects the Inkling GGUF",
-        "runs": "rejects the Inkling GGUF at config validation; excluded in the H3 plan for sm_75"
+        "best": "SM75 unsupported (needs SM80+ nightly)",
+        "runs": "Inkling support is nightly and SM80+; the T4 is SM75, so this GGUF path is not a vLLM comparison"
       },
       {
         "rank": 7,

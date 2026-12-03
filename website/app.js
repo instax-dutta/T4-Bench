@@ -142,23 +142,30 @@
 
     // Inkling-2-Mini
     const inkData = D.inkling;
-    bars('#inkling-bars', inkData.single.map(m => ({ label: m.name, value: m.tg })),
-      30, (it, i) => i === 0 ? hot : cool, v => v + ' tok/s');
-    bars('#inkling-memory-bars', inkData.sizes.map(s => ({ label: s.name, value: s.sizeGiB, fits: s.fits })),
+    const inkPass = inkData.pass || {single: inkData.single, failed: []};
+    bars('#inkling-bars', inkPass.single.map(m => ({ label: m.name, value: m.tg })),
+      45, (it, i) => i === 0 ? hot : cool, v => v + ' tok/s');
+    bars('#inkling-memory-bars', inkPass.single.map(s => ({ label: s.name, value: s.sizeGiB, fits: s.sizeGiB <= 12.7 })),
       24, (it, i) => it.fits ? green : hot,
       (v, it) => it.fits ? v + ' GB · fits' : v + ' GB · too big');
     table('#inkling-table',
-      ['Quant', 'File size', 'Reply speed (tok/s)', 'Prompt speed (tok/s)', 'Graphics memory'],
-      inkData.single.map(m => [m.name, m.sizeGiB + ' GB', m.tg, m.pp,
-        Math.round(m.peakVramMiB / 1024) + ' GB']));
+      ['Quant', 'File size', 'Reply tok/s', 'Prompt 512', 'Prompt 4K', 'Prompt 16K/32K', 'Graphics memory', 'Agent'],
+      inkPass.single.map(m => [m.name, m.sizeGiB + ' GB', m.tg, m.pp,
+        m.pp4096 === null ? 'n/a' : m.pp4096,
+        m.ppLong === null ? 'n/a' : m.ppLong + ' @ ' + Math.round(m.longCtx / 1024) + 'K',
+        Math.round(m.peakVramMiB / 1024) + ' GB', m.agent]));
     table('#inkling-size-table',
-      ['Quant', 'File size (GB)', 'Fits one 15 GB T4', 'Reply speed (tok/s)'],
-      inkData.sizes.map(s => [s.name, s.sizeGiB, s.fits ? 'yes' : 'no',
-        s.tg === null ? 'hybrid: 1.9-2.4' : s.tg]));
+      ['Quant', 'File size (GB)', 'Fits one 15 GB T4', 'Reply speed (tok/s)', 'Agent smoke test'],
+      inkPass.single.map(s => [s.name, s.sizeGiB, s.sizeGiB <= 12.7 ? 'yes' : 'no',
+        s.tg, s.agent]));
     table('#inkling-vision-table', ['Vision configuration', 'Seconds per image chat', 'Graphics memory', 'Result'],
       inkData.vision.map(v => [v.config, v.wallS === '' ? 'n/a' : v.wallS,
         Math.round(v.peakVramMiB / 1024) + ' GB', v.result]));
-    $('#inkling-verdict').textContent = inkData.engine + '. One T4 runs every quant up to 12.7 GB at 22-26 tok/s; ' + inkData.hybridNote;
+    const fastest = inkPass.single[0];
+    $('#inkling-verdict').textContent = inkPass.engine + '. ' + fastest.name + ' is fastest at ' +
+      fastest.tg + ' tok/s with ' + Math.round(fastest.peakVramMiB / 1024) + ' GB VRAM; every working quant passed both agent tasks. ' +
+      (inkPass.failed.length ? inkPass.failed[0].name + ' did not load: ' + inkPass.failed[0].note + '. ' : '') +
+      inkData.hybridNote;
 
     // Engines (last content chapter)
     if (D.engines) {

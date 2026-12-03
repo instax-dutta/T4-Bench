@@ -1,0 +1,11 @@
+ggml_cuda_init: found 2 CUDA devices (Total VRAM: 29823 MiB):
+  Device 0: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+  Device 1: Tesla T4, compute capability 7.5, VMM: yes, VRAM: 14911 MiB
+load_backend: loaded CUDA backend from /workspace/llama_b12858/llama-b12858/libggml-cuda.so
+load_backend: loaded RPC backend from /workspace/llama_b12858/llama-b12858/libggml-rpc.so
+load_backend: loaded CPU backend from /workspace/llama_b12858/llama-b12858/libggml-cpu-skylakex.so
+llama_model_load: error loading model: tensor 'blk.5.ffn_down_exps.weight' of type nvfp4 requires a weight scale, but 'blk.5.ffn_down_exps.scale' is missing; re-convert the model
+llama_model_load_from_file_impl: failed to load model
+llama_bench: error: failed to load model '/workspace/weights/quants/Inkling-2-Mini-AP-IQ2_XXS.gguf'
+| model                          |       size |     params | backend    | ngl |     sm |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | -----: | --------------: | -------------------: |
