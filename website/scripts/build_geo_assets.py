@@ -36,6 +36,10 @@ sections.append(("Two-agent concurrency", ["Agents", "Per agent", "Aggregate"],
     [[a["agents"], a["perAgent"], a["aggregate"]] for a in D["agentConcurrency"]]))
 sections.append(("Tool-use evaluation", ["Metric", "Score"], [[t["metric"], t["score"]] for t in D["toolEval"]]))
 sections.append(("Spark agent tasks", ["Task", "1.7B", "4B"], [[t["task"], t["small"], t["large"]] for t in D["spark"]["tasks"]]))
+sections.append(("Spark inference trade-off", ["Metric", "Spark 1.7B", "Spark 4B"],
+    [[r["metric"], r["small"], r["large"]] for r in D["spark"]["inference"]]))
+sections.append(("Ternary 27B context memory", ["Context", "VRAM", "Notes"],
+    [[r["context"], r["vram"], r["notes"]] for r in D["ternary"]["context"]]))
 sections.append(("Ternary 27B, one T4", ["Packing", "Prompt tok/s", "Reply tok/s"],
     [[t["packing"], t["pp512"], t["tg128"]] for t in D["ternary"]["singleT4"]]))
 sections.append(("Ternary 27B, two T4s", ["Packing", "Prompt tok/s", "Reply tok/s"],
@@ -51,7 +55,7 @@ sections.append(("Video generation", ["Configuration", "Frames", "Seconds/clip",
      for m in D["videoModels"]]))
 sections.append(("MiniMax-H3 memory", ["Precision", "GB", "Fits one T4"],
     [[w["name"], w["gib"], "yes" if w["gib"] <= 15 else "no"] for w in D["h3"]["weightsGiB"]]))
-sections.append(("Inkling-2-Mini, single T4", ["Quant", "File GB", "Reply tok/s", "Prompt tok/s", "VRAM GB"],
+sections.append(("Inkling-2-Mini b12633 baseline, single T4", ["Quant", "File GB", "Reply tok/s", "Prompt tok/s", "VRAM GB"],
     [[m["name"], m["sizeGiB"], m["tg"], m["pp"], round(m["peakVramMiB"] / 1024, 1)]
      for m in D["inkling"]["single"]]))
 sections.append(("Inkling-2-Mini stock GGUF pass (llama.cpp b12858)",
@@ -96,6 +100,113 @@ ink_html = ("<h2>Inkling-2-Mini on Kaggle 2x T4</h2>"
             + "<p class='page-lede'>" + "<br>".join(ink_headline) + "</p>")
 ink_plain = "\n".join(["## Headline: Inkling-2-Mini on Kaggle 2x T4", ""] + ink_headline)
 
+def fmt(v, digits=1):
+    if isinstance(v, (int, float)):
+        text = f"{v:.{digits}f}"
+        return text.rstrip("0").rstrip(".") if digits > 0 else text
+    return str(v)
+
+def md_table(headers, rows):
+    out = ["| " + " | ".join(clean(x) for x in headers) + " |",
+           "|" + "|".join(["---"] * len(headers)) + "|"]
+    out += ["| " + " | ".join(clean(x) for x in r) + " |" for r in rows]
+    return "\n".join(out)
+
+top_chat = max(D["llm"], key=lambda m: m["decodeTokS"])
+top_image = max(D["imageModels"], key=lambda m: m["bestThroughput"])
+top_video = min(D["videoModels"], key=lambda m: m["perClip"])
+video_names = {
+    "cogvideox-2b": "CogVideoX-2B",
+    "ltx2b-distilled": "LTX-Video 2B",
+    "ltx2b-warm3": "LTX-Video 2B warm",
+    "ltx2b-warm3-s4": "LTX-Video 2B, 4-step",
+}
+spark_score = next((r for r in D["spark"]["tasks"] if "Agentic score" in r["task"]), None)
+ternary_single = D["ternary"]["singleT4"][0]
+ternary_dual = D["ternary"]["dualT4"][0]
+llms_text = f"""# T4-Bench
+
+> Measured throughput, memory and tool-use results for open models on a Kaggle 2x Tesla T4 notebook. Every figure comes from a saved run on the same machine.
+
+## Hardware
+
+2x NVIDIA Tesla T4 15 GB, 31 GB RAM, 4 vCPU, CUDA 13, sm_75 Turing. No BF16, FP8 or FP4 hardware.
+
+## Key facts
+
+- Fastest chat model: {top_chat['model']} at {fmt(top_chat['decodeTokS'])} tok/s decode and {fmt(top_chat['prefillTokS'])} tok/s prompt, {top_chat['vramGB']} GB VRAM, {top_chat['gpus']}.
+- Fastest one-card 26B: {fastest['name']} at {fmt(fastest['tg'], 2)} tok/s, 32K context, {fmt(fastest['peakVramMiB']/1024, 1)} GB VRAM.
+- Fastest image model: {top_image['name']} at {top_image['bestThroughput']} images/hour, {round(top_image['peakVramMiB']/1024,1)} GB VRAM.
+- Fastest warm video clip: {video_names.get(top_video['model'], top_video['model'])} at {fmt(top_video['perClip'])} s per {top_video['frames']}-frame clip, {round(top_video['peakVramMiB']/1024,1)} GB VRAM.
+- Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
+- Leanest fine-tuning result: Unsloth NF4 at 7.1 GB peak versus 14.9 GB for stock transformers.
+
+## Chat and coding models
+
+{md_table(["Model", "Reply tok/s", "Prompt tok/s", "VRAM GB", "GPUs"],
+    [[m["model"], fmt(m["decodeTokS"], 1), "n/a" if m.get("prefillTokS") is None else fmt(m["prefillTokS"], 0), m["vramGB"], m["gpus"]] for m in sorted(D["llm"], key=lambda x: -x["decodeTokS"])])}
+
+## Spark 1.7B vs 4B
+
+This is one of the few models with enough data for its own section: three agent tasks, five inference metrics, and a direct memory/speed trade-off.
+
+- Agent score: Spark 1.7B {spark_score['small'] if spark_score else '2/3'}; Spark 4B {spark_score['large'] if spark_score else '3/3'}.
+- The 4B passes the from-scratch LRU task; the 1.7B fails it and never writes a working file.
+- Spark 4B is more reliable but uses about 10-12 GB under agentic load and can OOM in long sessions. Spark 1.7B is stable around 4.8 GB.
+- Spark 4B is slower: about 12 tok/s thinking-on versus about 16 tok/s for the 1.7B.
+
+{md_table(["Metric", "Spark 1.7B", "Spark 4B"], [[r["metric"], r["small"], r["large"]] for r in D["spark"]["inference"]])}
+
+## Ternary 27B: long context on two cards
+
+This is the other model with enough comparison data for its own section: one-card and two-card throughput, two single-card packings, and a three-step context ladder.
+
+- One T4 with {ternary_single['packing']}: {fmt(ternary_single['tg128'])} tok/s reply, {fmt(ternary_single['pp512'])} tok/s prompt.
+- Two T4s with {ternary_dual['packing']}: {fmt(ternary_dual['tg128'])} tok/s reply, {fmt(ternary_dual['pp512'])} tok/s prompt.
+- 4K context uses about 7.2 GB on one card; 64K uses 12.4 GB split; 262K uses 26.2 GB across both cards.
+
+{md_table(["Context", "VRAM", "Notes"], [[r["context"], r["vram"], r["notes"]] for r in D["ternary"]["context"]])}
+
+## Inkling-2-Mini on one T4
+
+Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine passed both multi-file coding-agent tasks.
+
+{md_table(["Quant", "File GB", "Reply tok/s", "Prompt 512", "Long prompt", "VRAM GB", "Agent"],
+    [[m["name"], fmt(m["sizeGiB"], 2), fmt(m["tg"], 2), fmt(m["pp"], 2),
+      f"{fmt(m['ppLong'], 2)} @ {round(m['longCtx']/1024)}K", fmt(m["peakVramMiB"]/1024, 1), m["agent"]] for m in pass_rows])}
+
+- Fastest: {fastest['name']} at {fmt(fastest['tg'], 2)} tok/s, 32K context, {fmt(fastest['peakVramMiB']/1024, 1)} GB peak.
+- AP-IQ2_XXS fails to load on b12858: its NVFP4 expert tensors have no weight scale.
+- Vision still works with the older AD-IQ2_M projector at 37.3 s per image chat, 14.2 GB peak.
+- vLLM is not a T4 comparison: support is nightly and needs SM80+; T4 is SM75.
+
+## Images and video
+
+{md_table(["Model", "Seconds/image", "Images/hour", "VRAM GB", "Quality"],
+    [[m["name"], fmt(m["coldMedian"]), m["bestThroughput"], round(m["peakVramMiB"]/1024,1), m["qualityScore"]] for m in D["imageModels"]])}
+
+{md_table(["Video configuration", "Frames", "Seconds/clip", "VRAM GB", "Quality"],
+    [[video_names.get(m["model"], m["model"]), m["frames"], fmt(m["perClip"]), round(m["peakVramMiB"]/1024,1), m["qualityScore"]] for m in D["videoModels"]])}
+
+## Engines
+
+- Works cleanly: {", ".join(e["engine"] for e in D["engines"]["inference"] if e["status"] == "works")}.
+- Works with caveats: Ollama (new architecture gaps), ComfyUI (attempted, not completed), raw transformers (limited to older model types).
+- Failed or not benchmarkable: vLLM (SM75 unsupported, needs SM80+ nightly), SGLang (no Python 3.13/CUDA 13 wheel), WanGP (interactive launcher only).
+- For llama.cpp use the CUDA 12.8 prebuilt on a CUDA 13.0 driver. The 13.5 prebuilt lacks sm_75 SASS.
+
+## Links
+
+- Site: https://t4b.sdad.pro/
+- Chat: https://t4b.sdad.pro/#chat
+- Spark: https://t4b.sdad.pro/#agents
+- Ternary 27B: https://t4b.sdad.pro/#ternary
+- Inkling: https://t4b.sdad.pro/#inkling
+- All tables: https://t4b.sdad.pro/benchmarks.html
+- Full text: https://t4b.sdad.pro/llms-full.txt
+- Repository: https://github.com/instax-dutta/T4-Bench
+"""
+
 sections.append(("Inference engines on 2x T4", ["#", "Engine", "Status", "Best measured", "What it ran"],
     [[e["rank"], e["engine"], e["status"], e["best"] if e["best"] else "n/a", e["runs"]]
      for e in D["engines"]["inference"]]))
@@ -106,14 +217,14 @@ sections.append(("Fine-tuning engines on 2x T4", ["#", "Engine", "Status", "Best
 html_parts = ["""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>All benchmark data: T4-Bench</title>
-<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including the Inkling-2-Mini stock-GGUF pass at 38.4 tokens/second on one T4.">
+<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including Spark 1.7B vs 4B agent results, Ternary 27B at 262K context, and Inkling-2-Mini at 38.4 tokens/second on one T4.">
 <link rel="canonical" href="https://t4b.sdad.pro/benchmarks.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230E1110'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">""" + json.dumps({
   "@context": "https://schema.org", "@type": "Dataset",
   "name": "T4-Bench: Kaggle 2x Tesla T4 benchmark results",
-  "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs. Includes the Inkling-2-Mini stock-GGUF pass: 31.9-38.4 tokens/second single-card on nine quants, 16K-32K context, a two-task tool loop, and the AP-IQ2_XXS load failure.",
+  "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs. Includes Spark 1.7B vs 4B agent tasks, Ternary 27B one-card and two-card context results, and the Inkling-2-Mini stock-GGUF pass: 31.9-38.4 tokens/second single-card on nine quants, 16K-32K context, and a two-task tool loop.",
   "url": BASE + "/benchmarks.html",
   "creator": {"@type": "Organization", "name": "T4-Bench", "url": BASE},
   "datePublished": "2026-12-03",
@@ -138,4 +249,5 @@ plain_parts = [f"# T4-Bench: full benchmark data\n", f"Source: {BASE}/benchmarks
 for title, headers, rows in sections:
     plain_parts.append(plain(title, headers, rows))
 (ROOT / "llms-full.txt").write_text("\n".join(plain_parts) + "\n", encoding="utf-8")
+(ROOT / "llms.txt").write_text(llms_text, encoding="utf-8")
 print(f"wrote benchmarks.html ({(ROOT/'benchmarks.html').stat().st_size} bytes) and llms-full.txt ({(ROOT/'llms-full.txt').stat().st_size} bytes)")

@@ -39,8 +39,8 @@ numbers, and a speed-versus-memory map of the chat models.
 
 ## Page structure
 Masthead -> measured field guide -> chat/coding -> Inkling on one card ->
-agents and long context -> images and video -> memory limit -> engines ->
-how to read this -> sources.
+Spark 1.7B vs 4B -> Ternary 27B long context -> images and video -> memory
+limit -> engines -> how to read this -> sources.
 
 Each chapter uses one of three layouts, not the same card row nine times:
 full-width chart, split chart/interpretation, or a table-led matrix.

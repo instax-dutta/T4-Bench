@@ -422,6 +422,9 @@ h1 .accent{color:var(--accent)}
 .data-table[open] summary:before{content:"- "}
 .data-table summary:hover{color:var(--ink)}
 .table-wrap{overflow-x:auto;margin-top:14px}
+.table-wrap.fit{overflow-x:visible}
+.table-wrap.fit table{min-width:0}
+.table-wrap.fit td{white-space:normal;line-height:1.45}
 table{width:100%;min-width:620px;border-collapse:collapse;font-size:12px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
 th{

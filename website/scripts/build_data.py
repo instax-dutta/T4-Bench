@@ -167,6 +167,9 @@ inkling_negatives = [
     if r["engine"] in ("ollama", "vllm", "sglang", "transformers-native")
     and r["exit_code"] not in ("", "0")
 ]
+for _row in inkling_negatives:
+    if _row[0] == "vllm":
+        _row[1] = "GGUF rejected at config validation; current Inkling support is nightly and needs SM80+ (T4 is SM75)"
 inkling_vision = [
     {"config": "AD-IQ2_M + vision, one T4", "wallS": 37.3,
      "peakVramMiB": 14533, "result": "works"},

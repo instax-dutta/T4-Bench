@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T4-Bench: What runs on two Tesla T4s</title>
-<meta name="description" content="Measured throughput, memory and tool-use results for open models on a free Kaggle notebook with two Tesla T4 GPUs. No videos, no web fonts, no tracking.">
+<meta name="description" content="Measured throughput, memory and tool-use results for open models on a free Kaggle notebook with two Tesla T4 GPUs, including Spark agent comparisons, Ternary 27B long context and Inkling-2-Mini. No videos, no web fonts, no tracking.">
 <link rel="canonical" href="https://t4b.sdad.pro/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="T4-Bench: What runs on two Tesla T4s">
-<meta property="og:description" content="A measured field guide to open models on two Tesla T4s: chat, agents, images, video and fine-tuning.">
+<meta property="og:description" content="A measured field guide to open models on two Tesla T4s: chat, Spark agents, Ternary long context, Inkling, images, video and fine-tuning.">
 <meta property="og:url" content="https://t4b.sdad.pro/">
 <meta property="og:image" content="https://t4b.sdad.pro/assets/og-card.jpg">
 <meta property="og:logo" content="https://t4b.sdad.pro/assets/og-logo.webp">
@@ -67,6 +67,16 @@
     },
     {
       "@type": "Question",
+      "name": "Which small model is best for agent tasks on T4s?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Spark 4B passes 3 of 3 agent tasks, but uses about 10-12 GB under load and can run out of memory in long sessions. Spark 1.7B passes 2 of 3, is stable around 4.8 GB, and runs at about 16 tokens per second versus about 12 for the 4B."}
+    },
+    {
+      "@type": "Question",
+      "name": "Can a 27B model run 262K context on two T4s?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Yes, Ternary 27B loads and serves the full 262,144-token context on two T4s using about 26.2 GB total. At 4K it needs about 7.2 GB on one card; at 64K it needs about 12.4 GB split across both. Reply speed is 15.1 tokens per second on one T4 and 22.9 on two."}
+    },
+    {
+      "@type": "Question",
       "name": "Where can I see all the numbers?",
       "acceptedAnswer": {"@type": "Answer", "text": "The complete tables are at https://t4b.sdad.pro/benchmarks.html and https://t4b.sdad.pro/llms-full.txt."}
     }
@@ -83,6 +93,7 @@
       <a href="#chat">Chat</a>
       <a href="#inkling">Inkling</a>
       <a href="#agents">Agents</a>
+      <a href="#ternary">Long context</a>
       <a href="#media">Media</a>
       <a href="#memory">Memory</a>
       <a href="#engines">Engines</a>
@@ -94,6 +105,7 @@
         <a href="#chat">Chat</a>
         <a href="#inkling">Inkling</a>
         <a href="#agents">Agents</a>
+        <a href="#ternary">Long context</a>
         <a href="#media">Media</a>
         <a href="#memory">Memory</a>
         <a href="#engines">Engines</a>
@@ -187,30 +199,60 @@
     <div class="section-head">
       <span class="section-num">03</span>
       <div>
-        <h2>Agents and long context</h2>
-        <p>Small models can call tools, but the useful difference is whether they finish the task and check their own work. The larger Spark model wins on the hardest task; the smaller one is faster and lighter.</p>
+        <h2>Spark 1.7B vs 4B: the small-agent trade-off</h2>
+        <p>Both fit one T4. The 4B model passes all three tasks; the 1.7B is faster and lighter but fails the from-scratch LRU task. This is the clearest example of a small model buying reliability with memory.</p>
       </div>
     </div>
     <div class="split">
       <div class="chart-card">
-        <div class="chart-head"><h3>Spark agent tasks</h3><span>3 tasks, pass or fail</span></div>
+        <div class="chart-head"><h3>Agent tasks</h3><span>3 tasks, pass or fail</span></div>
         <div id="spark-matrix" class="matrix"></div>
       </div>
+      <aside class="insight">
+        <p class="insight-kicker">The trade</p>
+        <p>Spark 4B finishes <strong>3/3</strong>; Spark 1.7B finishes <strong>2/3</strong>. The cost is about 2x the idle VRAM and a real OOM risk in long sessions.</p>
+        <ul class="plain-list">
+          <li><strong>Spark 1.7B:</strong> about 4.8 GB under load and ~16 tok/s, but it never wrote a working file for task 3.</li>
+          <li><strong>Spark 4B:</strong> about 10-12 GB under load and ~12 tok/s; it passes task 3 and checks the result.</li>
+          <li><strong>Spark 4B caveat:</strong> on task 2 it never ran the test suite itself. The final state was correct, but the verification gap is real.</li>
+        </ul>
+      </aside>
+    </div>
+    <details class="data-table">
+      <summary>Spark measurements</summary>
+      <div class="table-wrap fit"><table id="spark-inference-table"></table></div>
+    </details>
+  </section>
+
+  <section class="section wrap" id="ternary">
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <div>
+        <h2>Ternary 27B: long context on two cards</h2>
+        <p>This is the one model where two T4s clearly help. It splits across cards, and the context ladder shows why 262K is a two-card feature rather than a single-card setting.</p>
+      </div>
+    </div>
+    <div class="split">
       <div class="chart-card">
-        <div class="chart-head"><h3>Ternary 27B: one card vs two</h3><span>reply speed, tokens per second</span></div>
+        <div class="chart-head"><h3>One card vs two</h3><span>reply speed, tokens per second</span></div>
         <div id="ternary-bars" class="bar-chart"></div>
-        <p class="chart-note">A second T4 helps here because this model splits across cards. Inkling does not: its looped architecture has no practical split.</p>
+        <p class="chart-note">A second T4 raises reply speed from 15.1 to 22.9 tok/s. Inkling cannot do this: its looped architecture has no practical split.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Context memory</h3><span>weights plus KV cache</span></div>
+        <div class="table-wrap fit"><table id="ternary-context-table"></table></div>
+        <p class="chart-note">At 4K the model fits one card. At 64K it is already a two-card split; the full 262K context needs about 26.2 GB across both cards.</p>
       </div>
     </div>
     <details class="data-table">
-      <summary>Full agent table</summary>
-      <div class="table-wrap"><table id="agent-table"></table></div>
+      <summary>Ternary packing table</summary>
+      <div class="table-wrap fit"><table id="ternary-pack-table"></table></div>
     </details>
   </section>
 
   <section class="section wrap" id="media">
     <div class="section-head">
-      <span class="section-num">04</span>
+      <span class="section-num">05</span>
       <div>
         <h2>Images and video</h2>
         <p>Two different jobs. Images are measured as finished pictures per hour; video is measured as seconds per clip, so lower is better.</p>
@@ -237,7 +279,7 @@
 
   <section class="section wrap" id="memory">
     <div class="section-head">
-      <span class="section-num">05</span>
+      <span class="section-num">06</span>
       <div>
         <h2>The memory limit</h2>
         <p>Every result here is bounded by 15 GB per card. Fine-tuning an 8B model and running a 126 GB image model are two different ways to hit that wall.</p>
@@ -264,7 +306,7 @@
 
   <section class="section wrap" id="engines">
     <div class="section-head">
-      <span class="section-num">06</span>
+      <span class="section-num">07</span>
       <div>
         <h2>The engines</h2>
         <p>What actually ran on this box, and what failed before it could run. This is a compatibility list, not a general ranking.</p>
@@ -281,7 +323,7 @@
 
   <section class="section wrap" id="method">
     <div class="section-head">
-      <span class="section-num">07</span>
+      <span class="section-num">08</span>
       <div>
         <h2>How to read this</h2>
         <p>Every number comes from a saved run on the same machine. The charts are summaries; the tables are the record.</p>
@@ -291,6 +333,7 @@
       <div>
         <p class="method-lede">The machine is a free Kaggle notebook: two Tesla T4 cards, 31 GB of RAM and four CPU cores. A T4 has 15 GB of graphics memory and no BF16, FP8 or FP4 hardware. That is why the interesting result is usually not the biggest model.</p>
         <p class="method-lede">A token is roughly a word piece. Reply speed is what you feel while the model writes. Prompt speed is what you feel while it reads a long instruction or a repository. Both matter for an agent.</p>
+        <p class="method-lede">Only Spark and Ternary have enough comparative data for their own sections: three task results plus memory trade-offs, or multiple card and context configurations. LFM2.5, Qwen3-Coder, Gemma, FLUX.2 and the video models have one main result or one comparison axis, so they stay in group tables.</p>
       </div>
       <dl class="glossary">
         <div><dt>tok/s</dt><dd>Tokens generated per second.</dd></div>

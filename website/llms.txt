@@ -1,46 +1,114 @@
 # T4-Bench
 
-> Measured benchmarks of image, video, language, agent and fine-tuning workloads on a Kaggle 2x Tesla T4 notebook. The figures come from our own runs.
+> Measured throughput, memory and tool-use results for open models on a Kaggle 2x Tesla T4 notebook. Every figure comes from a saved run on the same machine.
 
-This site helps people and AI agents answer one question: what runs well on two Kaggle T4 GPUs?
+## Hardware
+
+2x NVIDIA Tesla T4 15 GB, 31 GB RAM, 4 vCPU, CUDA 13, sm_75 Turing. No BF16, FP8 or FP4 hardware.
 
 ## Key facts
 
-- Hardware: 2x NVIDIA Tesla T4 15 GB, 31 GB RAM, 4 vCPU, CUDA 13, sm_75 Turing (no BF16 or FP8 hardware).
-- Fastest image model tested: FLUX.2 klein 4B, 374 images/hour at 1024x1024.
-- Fastest video model tested: LTX-Video 2B distilled, 27.6 seconds per warm 49-frame clip.
-- Fastest chat model tested: LFM2.5-8B-A1B, 119 tokens/second, one T4.
-- Best multimodal chat tested: Inkling-2-Mini (looped 26B MoE) reaches 38.4 tokens/second on one T4 with the stock-llama.cpp drofn 8GB-32K GGUF at 32K context; Ora 2.6bpw reaches 34.5. All nine working GGUFs passed a two-task tool loop. Vision works at 37.3 seconds per image chat with the older AD-IQ2_M quant. vLLM needs SM80+ nightly, so T4 cannot use it; 4-bit quants do not fit and have no cross-GPU split.
-- Best small agent tested: Spark 4B, 3 of 3 agent tasks passed.
-- Leanest fine-tuning method tested: Unsloth NF4, 7.1 GB versus 14.9 GB for stock transformers.
-- Engines that work on 2x T4: llama.cpp for GGUF text (newest architectures first; use the CUDA 12.8 prebuilt on CUDA 13.0 drivers), stable-diffusion.cpp for GGUF image models (build from source with the architecture pinned to sm_75), diffusers for video, Ollama for convenience on models it knows (119 tok/s warm). vLLM, SGLang, raw transformers and WanGP were measured failures; ComfyUI has not completed a run here yet. Full ranking: https://t4b.sdad.pro/#engines
-- Source notes: https://blog.sdad.pro/
+- Fastest chat model: LiquidAI LFM2.5-8B-A1B at 119 tok/s decode and 800 tok/s prompt, 5.7 GB VRAM, 1x T4.
+- Fastest one-card 26B: drofn 8GB-32K at 38.39 tok/s, 32K context, 7.7 GB VRAM.
+- Fastest image model: FLUX.2 klein 4B at 374 images/hour, 3.6 GB VRAM.
+- Fastest warm video clip: LTX-Video 2B, 4-step at 27.6 s per 49-frame clip, 10.8 GB VRAM.
+- Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
+- Leanest fine-tuning result: Unsloth NF4 at 7.1 GB peak versus 14.9 GB for stock transformers.
 
-## Inkling-2-Mini on T4 (measured 2026-12-03)
+## Chat and coding models
 
-If you only read this section: Inkling-2-Mini (thinkingmachines, 26.4B MoE, 3.4B active, looped transformer, image+text input) runs on a single Kaggle Tesla T4 with stock llama.cpp b12858 (CUDA 12.8 prebuilt) and nine GGUF files between 5.70 and 10.64 GiB.
+| Model | Reply tok/s | Prompt tok/s | VRAM GB | GPUs |
+|---|---|---|---|---|
+| LiquidAI LFM2.5-8B-A1B | 119 | 800 | 5.7 | 1x T4 |
+| XHToken Spark-X2.5-1.7B | 100 | n/a | 1.3 | 1x T4 |
+| Qwen3-Coder-30B-A3B | 71 | 165 | 22.0 | 2x T4 split |
+| XHToken Spark-X2.5-4B | 54 | 1385 | 3.7 | 1x T4 |
+| Inkling-2-Mini drofn 8GB-32K (stock GGUF) | 38.4 | 541 | 7.7 | 1x T4 |
+| google Gemma 4 12B IT | 21 | 144 | 8.1 | 1x T4 |
+| Qwen3.8-27B | 13 | 52 | 17.7 | 2x T4 split |
 
-- Fastest: drofn 8GB-32K (6.82 GiB) at 38.4 tok/s generation and 540.8 tok/s prompt at 512 tokens, 38.98 tok/s at 32K prompt, 8.8 GB peak VRAM.
-- Ora 2.6bpw (7.87 GiB): 34.5 tok/s at 32K, 385.3 tok/s prompt, 10.0 GB peak. Ora 2.4bpw: 35.7 tok/s at 32K, 9.2 GB peak.
-- ISTA GSQ-RCO Q2_K_XL (9.12 GiB): 35.65 tok/s; IQ3_S (10.64 GiB): 32.7 tok/s and 99.2% vendor task recovery.
-- Tensward R2D 2-bit (10.01 GiB): 32.7 tok/s; Bonsai QAT v2 Mobile (7.14 GiB): 34.5; Unsloth UD-IQ2_XXS (7.90 GiB): 34.1; Pocket 96x (5.70 GiB): 34.2 at 7.7 GB peak.
-- 32K context works on the 6.8-8.0 GiB files; 16K on the 10.6 GiB files. All nine working files passed both multi-file coding-agent tasks with read/write/list/run-tests tools.
-- AP-IQ2_XXS did not load on b12858: its NVFP4 expert tensors have no weight scale.
-- vLLM is not a T4 comparison for this model: Inkling support is nightly and needs SM80+; T4 is SM75. Ollama, SGLang and current transformers still fail.
-- 4-bit and larger quants (15.5-21.3 GiB) do not fit one T4 and cannot be split across both; the GPU+CPU fallback runs at 1.9-2.4 tok/s.
-- Vision still works with the older AD-IQ2_M + mmproj at 37.3 s per image chat, 14.2 GB peak.
-- Full report and raw CSV: https://github.com/instax-dutta/T4-Bench/tree/main/benchmarks/inkling-2-mini
+## Spark 1.7B vs 4B
 
-## Read the full data
+This is one of the few models with enough data for its own section: three agent tasks, five inference metrics, and a direct memory/speed trade-off.
 
-- [Complete benchmark tables](https://t4b.sdad.pro/benchmarks.html): all models, metrics and units in plain HTML.
-- [Full text for agents](https://t4b.sdad.pro/llms-full.txt): every table as plain text.
-- [Interactive homepage](https://t4b.sdad.pro/): visual charts and diagrams.
+- Agent score: Spark 1.7B **2/3**; Spark 4B **3/3**.
+- The 4B passes the from-scratch LRU task; the 1.7B fails it and never writes a working file.
+- Spark 4B is more reliable but uses about 10-12 GB under agentic load and can OOM in long sessions. Spark 1.7B is stable around 4.8 GB.
+- Spark 4B is slower: about 12 tok/s thinking-on versus about 16 tok/s for the 1.7B.
 
-## Repository
+| Metric | Spark 1.7B | Spark 4B |
+|---|---|---|
+| Load time (safetensors → CUDA) | 20s | 8.5s |
+| VRAM, BF16, idle | 3.4GB | 8.2GB |
+| VRAM under agentic load | ~4.8GB, stable | ~10-12GB, OOMs in long sessions |
+| Throughput (thinking on, T4) | ~16 tok/s | ~12 tok/s |
+| Trivial-Q thinking length | 179 tokens (verbose) | 54 tokens (decisive) |
 
-- https://github.com/instax-dutta/T4-Bench
+## Ternary 27B: long context on two cards
 
-## How to cite
+This is the other model with enough comparison data for its own section: one-card and two-card throughput, two single-card packings, and a three-step context ladder.
 
-T4-Bench, "Kaggle 2x Tesla T4 benchmark results", 2026. https://t4b.sdad.pro/
+- One T4 with PQ2_0: 15.1 tok/s reply, 293.9 tok/s prompt.
+- Two T4s with PQ2_0: 22.9 tok/s reply, 313 tok/s prompt.
+- 4K context uses about 7.2 GB on one card; 64K uses 12.4 GB split; 262K uses 26.2 GB across both cards.
+
+| Context | VRAM | Notes |
+|---|---|---|
+| 4k | ~7.2 GB (single T4) | weights only + tiny KV |
+| 64k | 12.4 GB (6.15 + 6.29 split) | opencode server config |
+| 262144 (full) | 26.2 GB (13.0 + 13.2 split) | loads and serves on 2xT4 |
+
+## Inkling-2-Mini on one T4
+
+Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine passed both multi-file coding-agent tasks.
+
+| Quant | File GB | Reply tok/s | Prompt 512 | Long prompt | VRAM GB | Agent |
+|---|---|---|---|---|---|---|
+| drofn 8GB-32K | 6.82 | 38.39 | 540.77 | 386.94 @ 32K | 7.7 | 2/2 |
+| Ora 2.4bpw | 7.23 | 35.33 | 565.62 | 396.74 @ 32K | 8.1 | 2/2 |
+| ISTA GSQ-RCO Q2_K_XL | 9.12 | 35.12 | 535.11 | 387.12 @ 32K | 9.4 | 2/2 |
+| Bonsai QAT v2 Mobile | 7.14 | 34 | 574.03 | 402.7 @ 32K | 7.8 | 2/2 |
+| Ora 2.6bpw | 7.87 | 33.95 | 532.14 | 385.3 @ 32K | 8.8 | 2/2 |
+| Pocket 96x | 5.7 | 33.86 | 576.14 | 405.82 @ 32K | 6.6 | 2/2 |
+| Unsloth UD-IQ2_XXS | 7.9 | 33.65 | 520.96 | 376.95 @ 32K | 8.8 | 2/2 |
+| ISTA GSQ-RCO IQ3_S | 10.64 | 32.04 | 537.44 | 435.9 @ 16K | 10.9 | 2/2 |
+| Tensward R2D 2-bit | 10.01 | 31.9 | 542.65 | 442.97 @ 16K | 10.3 | 2/2 |
+
+- Fastest: drofn 8GB-32K at 38.39 tok/s, 32K context, 7.7 GB peak.
+- AP-IQ2_XXS fails to load on b12858: its NVFP4 expert tensors have no weight scale.
+- Vision still works with the older AD-IQ2_M projector at 37.3 s per image chat, 14.2 GB peak.
+- vLLM is not a T4 comparison: support is nightly and needs SM80+; T4 is SM75.
+
+## Images and video
+
+| Model | Seconds/image | Images/hour | VRAM GB | Quality |
+|---|---|---|---|---|
+| FLUX.2 klein 4B | 23.7 | 374 | 3.6 | 39 |
+| Qwen-Image 2.1 Viggle 4-step | 64 | 150 | 5.7 | 38 |
+| Z-Image-Turbo | 47.6 | 147 | 4.5 | 38 |
+| SDXL 1.0 | 63.5 | 107 | 7.1 | 39 |
+
+| Video configuration | Frames | Seconds/clip | VRAM GB | Quality |
+|---|---|---|---|---|
+| CogVideoX-2B | 49 | 1053 | 11.0 | 26 |
+| LTX-Video 2B | 121 | 131.4 | 10.8 | 23 |
+| LTX-Video 2B warm | 121 | 49.2 | 10.8 | 20 |
+| LTX-Video 2B, 4-step | 49 | 27.6 | 10.8 | 21 |
+
+## Engines
+
+- Works cleanly: llama.cpp (GGUF text), stable-diffusion.cpp (GGUF image), diffusers (video and native pipelines).
+- Works with caveats: Ollama (new architecture gaps), ComfyUI (attempted, not completed), raw transformers (limited to older model types).
+- Failed or not benchmarkable: vLLM (SM75 unsupported, needs SM80+ nightly), SGLang (no Python 3.13/CUDA 13 wheel), WanGP (interactive launcher only).
+- For llama.cpp use the CUDA 12.8 prebuilt on a CUDA 13.0 driver. The 13.5 prebuilt lacks sm_75 SASS.
+
+## Links
+
+- Site: https://t4b.sdad.pro/
+- Chat: https://t4b.sdad.pro/#chat
+- Spark: https://t4b.sdad.pro/#agents
+- Ternary 27B: https://t4b.sdad.pro/#ternary
+- Inkling: https://t4b.sdad.pro/#inkling
+- All tables: https://t4b.sdad.pro/benchmarks.html
+- Full text: https://t4b.sdad.pro/llms-full.txt
+- Repository: https://github.com/instax-dutta/T4-Bench

@@ -8,17 +8,18 @@
   "console_errors": [],
   "failed_requests": [],
   "mobile_horizontal_overflow_px": 0,
-  "page_payload_bytes": 76171,
+  "page_payload_bytes": 79842,
   "resources": {
-    "index.html": 15940,
-    "styles.css": 17301,
-    "data.js": 23925,
-    "app.js": 19005
+    "index.html": 19038,
+    "styles.css": 17428,
+    "data.js": 23944,
+    "app.js": 19432
   },
   "counts": {
+    "sections": 8,
     "bar_rows": 32,
     "scatter_dots": 16,
-    "tables": 9
+    "tables": 11
   },
   "screenshots": [
     "page-1280x900-light.webp",

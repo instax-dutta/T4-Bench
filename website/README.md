@@ -16,14 +16,15 @@ then visit `http://127.0.0.1:8000/`.
 - One generated `data.js` (~24 KB) read from the archived CSV/JSON files.
 - Charts are DOM bars and inline SVG. There are no video files, posters,
   autoplay elements or animation runtimes.
-- Page payload is about 75 KB of HTML, CSS, JS and data before images. The
+- Page payload is about 80 KB of HTML, CSS, JS and data before images. The
   social card and logo are the only image assets.
 
 ## Data pipeline
 ```
 python3 ../scripts/extract_ruffbench.py
 python3 scripts/build_data.py
-python3 scripts/check_data.py   # asserts headline numbers match the rows
+python3 scripts/build_geo_assets.py   # benchmarks.html, llms.txt, llms-full.txt
+python3 scripts/check_data.py          # asserts headline numbers match the rows
 ```
 reads:
 - `../benchmarks/image-models/benchmark/results.csv`
@@ -35,7 +36,8 @@ reads:
 - `../benchmarks/inkling-2-mini/results/inkling_results.csv`
 - `../benchmarks/inkling-2-mini/results/ora_results.csv`
 
-and writes `data.js`. Re-run it if the source data changes.
+`build_data.py` writes `data.js`; `build_geo_assets.py` writes the crawler
+assets from that data so the model sections and numbers do not drift.
 
 ## Charts
 - Horizontal bars: reply speed, prompt speed, image throughput, training

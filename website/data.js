@@ -517,7 +517,7 @@ window.BENCH_DATA = {
       ],
       [
         "vllm",
-        "    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+        "GGUF rejected at config validation; current Inkling support is nightly and needs SM80+ (T4 is SM75)"
       ],
       [
         "sglang",

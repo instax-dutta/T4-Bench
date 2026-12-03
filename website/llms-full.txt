@@ -60,6 +60,22 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | T3 implement LRU cache from spec from scratch, 5 tests | FAIL, 3 tool steps + 17 no-call turns, never wrote a working file | PASS, 5 steps, 1 error, ran tests |
 | Agentic score | 2/3 | 3/3 |
 
+## Spark inference trade-off
+| Metric | Spark 1.7B | Spark 4B |
+|---|---|---|
+| Load time (safetensors → CUDA) | 20s | 8.5s |
+| VRAM, BF16, idle | 3.4GB | 8.2GB |
+| VRAM under agentic load | ~4.8GB, stable | ~10-12GB, OOMs in long sessions |
+| Throughput (thinking on, T4) | ~16 tok/s | ~12 tok/s |
+| Trivial-Q thinking length | 179 tokens (verbose) | 54 tokens (decisive) |
+
+## Ternary 27B context memory
+| Context | VRAM | Notes |
+|---|---|---|
+| 4k | ~7.2 GB (single T4) | weights only + tiny KV |
+| 64k | 12.4 GB (6.15 + 6.29 split) | opencode server config |
+| 262144 (full) | 26.2 GB (13.0 + 13.2 split) | loads and serves on 2xT4 |
+
 ## Ternary 27B, one T4
 | Packing | Prompt tok/s | Reply tok/s |
 |---|---|---|
@@ -103,7 +119,7 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | All 4-bit | 33.1 | no |
 | One T4 VRAM | 15.0 | yes |
 
-## Inkling-2-Mini, single T4
+## Inkling-2-Mini b12633 baseline, single T4
 | Quant | File GB | Reply tok/s | Prompt tok/s | VRAM GB |
 |---|---|---|---|---|
 | UD-IQ1_M (1-bit) | 7.46 | 26.5 | 312.5 | 8.4 |
@@ -139,7 +155,7 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | ollama | official tag is MLX-only; MLX runtime unavailable on CUDA |
 | ollama | local GGUF import fails: unknown architecture inkling2_loop in Ollama bundled llama.cpp |
 | ollama | arch inkling2_loop unsupported in Ollama bundled runner |
-| vllm |     For further information visit https://errors.pydantic.dev/2.14/v/value_error |
+| vllm | GGUF rejected at config validation; current Inkling support is nightly and needs SM80+ (T4 is SM75) |
 | sglang | /usr/bin/python3: Error while finding module specification for 'sglang.launch_se |
 | transformers-native | You can update Transformers with the command `pip install --upgr |
 

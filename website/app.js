@@ -375,9 +375,18 @@
       { label: "Two T4s", sub: "split across cards", value: D.ternary.dualT4[0].tg128, display: num(D.ternary.dualT4[0].tg128, 1) + " tok/s", color: "var(--good)" }
     ], { max: 26, unit: "tok/s", label: "Ternary 27B one card versus two cards" });
 
-    table("#agent-table",
-      ["Agent task", "Spark 1.7B", "Spark 4B"],
-      D.spark.tasks.map(t => [clean(t.task), clean(t.small), clean(t.large)]));
+    table("#spark-inference-table",
+      ["Metric", "Spark 1.7B", "Spark 4B"],
+      D.spark.inference.map(r => [clean(r.metric), clean(r.small), clean(r.large)]));
+
+    table("#ternary-context-table",
+      ["Context", "VRAM", "What it means"],
+      D.ternary.context.map(r => [r.context, clean(r.vram), clean(r.notes)]));
+
+    table("#ternary-pack-table",
+      ["Cards", "Packing", "Prompt tok/s", "Reply tok/s"],
+      D.ternary.singleT4.map(r => ["One T4", r.packing, r.pp512, r.tg128])
+        .concat(D.ternary.dualT4.map(r => ["Two T4s", r.packing, r.pp512, r.tg128])));
 
     barChart("#image-bars", D.imageModels.map(m => ({
       label: m.name,
