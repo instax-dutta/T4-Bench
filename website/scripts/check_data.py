@@ -78,6 +78,9 @@ else:
         errs.append("index Bonsai number disagrees with chart")
     if by_id["image-flux2-klein-4b"]["measurements"]["imagesPerHour"] != w["imageThroughput"]:
         errs.append("index image number disagrees with chart")
+    ft_run = by_id["ft-unsloth-native"]["measurements"].get("secondsPerRun")
+    if ft_run is None or abs(ft_run - 50 * 8.65) > 0.1:
+        errs.append("planner fine-tune secondsPerRun is missing or wrong")
 
 # --- GEO assets and FAQ agree with the generated data ----------------------
 import re
@@ -101,6 +104,9 @@ for needle in ("benchmark-index.json", "24.3 GB total", "6.9 GiB"):
         errs.append(f"llms.txt missing {needle!r}")
 if any(r["id"] == "ft-soup-backend-transformers-unsloth-blocked" for r in idx["records"]):
     errs.append("OOM fine-tune row is still listed as a measured pass")
+for anchor in ("explore", "compare", "scale", "plan"):
+    if f'id="{anchor}"' not in faq_html:
+        errs.append(f"index.html is missing the {anchor} tool")
 
 if errs:
     raise SystemExit("DATA FAIL: " + "; ".join(errs))

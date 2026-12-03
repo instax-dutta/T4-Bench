@@ -16,6 +16,7 @@
 - Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
 - Leanest fine-tuning result: Unsloth NF4 at 6.9 GiB peak versus 14.5 GiB for stock transformers; the blocked-import variant runs out of memory at 14.5 GiB.
 - Workload finder: https://t4b.sdad.pro/#find ranks only measured configurations by task, card count, context and priority. It returns "no measured match" rather than an estimate.
+- Workbench: https://t4b.sdad.pro/#tools has a configuration explorer, three-way comparison, GPU scaling lab and session planner over the same index.
 - Canonical index: https://t4b.sdad.pro/benchmark-index.json holds one record per configuration with its status, protocol, memory, evidence source and recommendation tier.
 - Every record is either measured_pass, measured_failure, abandoned, not_measured or planned. Unrun work is never presented as a result.
 - Warm means the model was already loaded; cold includes the load. Peak memory is device memory sampled during the run.
@@ -126,6 +127,10 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 
 - Site: https://t4b.sdad.pro/
 - Workload finder: https://t4b.sdad.pro/#find
+- Configuration explorer: https://t4b.sdad.pro/#explore
+- Three-way comparison: https://t4b.sdad.pro/#compare
+- GPU scaling lab: https://t4b.sdad.pro/#scale
+- Session planner: https://t4b.sdad.pro/#plan
 - Failures and limits: https://t4b.sdad.pro/#failures
 - Chat: https://t4b.sdad.pro/#chat
 - Spark: https://t4b.sdad.pro/#agents

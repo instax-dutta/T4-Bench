@@ -498,6 +498,321 @@
     }
   }
 
+  const TASK_LABELS = {
+    chat: "Chat", coding: "Coding", agent: "Agent", "long-context": "Long context",
+    image: "Image", video: "Video", vision: "Vision", finetuning: "Fine-tune"
+  };
+  const taskLabel = t => TASK_LABELS[t] || t;
+
+  function keyResult(r) {
+    const m = r.measurements;
+    if (m.secondsPerImageChat) return num(m.secondsPerImageChat, 1) + " s per image chat";
+    if (m.imagesPerHour) return num(m.imagesPerHour) + " images/hour";
+    if (m.secondsPerClip) return num(m.secondsPerClip, 1) + " s per clip";
+    if (m.secondsPerImage) return num(m.secondsPerImage, 1) + " s per image";
+    if (m.decodeTokS) return num(m.decodeTokS, 2) + " tok/s";
+    if (m.peakVramMiB) return gib(m.peakVramMiB) + " GiB peak";
+    return "not recorded";
+  }
+
+  function tierPill(tier) {
+    const kind = tier === "recommended" ? "good" : tier === "avoid" ? "bad" : "note";
+    return pill(kind, tier);
+  }
+
+  function renderExplorer() {
+    const q = $("#explore-q"), task = $("#explore-task"), tier = $("#explore-tier");
+    const sort = $("#explore-sort"), t = $("#explore-table"), count = $("#explore-count");
+    if (!q || !t) return;
+    const tasks = [...new Set(D.index.records.flatMap(r => r.tasks))].sort();
+    tasks.forEach(x => {
+      const o = el("option", "", taskLabel(x));
+      o.value = x;
+      task.append(o);
+    });
+    function update() {
+      const term = q.value.trim().toLowerCase();
+      let rows = D.index.records.filter(r =>
+        (!task.value || r.tasks.includes(task.value)) &&
+        (!tier.value || r.recommendation.tier === tier.value) &&
+        (!term || [r.name, r.runtime.engine, r.model.quant, r.recommendation.reason, r.tasks.join(" ")]
+          .join(" ").toLowerCase().includes(term)));
+      if (sort.value === "memory") {
+        rows = rows.slice().sort((a, b) =>
+          (a.measurements.peakVramMiB ?? 1e9) - (b.measurements.peakVramMiB ?? 1e9));
+      } else if (sort.value === "cards") {
+        rows = rows.slice().sort((a, b) => a.gpus - b.gpus || a.name.localeCompare(b.name));
+      } else {
+        rows = rows.slice().sort((a, b) => a.name.localeCompare(b.name));
+      }
+      count.textContent = rows.length + " of " + D.index.records.length +
+        " configurations. Tier is the index recommendation, not a new ranking.";
+      t.innerHTML = "";
+      const head = el("thead"), hr = el("tr");
+      ["Configuration", "Tasks", "Cards", "Tier", "Key result", "Peak memory", "Context", "Report"]
+        .forEach(h => hr.append(el("th", "", h)));
+      head.append(hr);
+      const body = el("tbody");
+      rows.forEach(r => {
+        const tr = el("tr");
+        tr.append(el("td", "", clean(r.name)));
+        tr.append(el("td", "", r.tasks.map(taskLabel).join(", ")));
+        tr.append(el("td", "", r.gpus === 2 ? "2 T4s" : "1 T4"));
+        const tierCell = el("td");
+        tierCell.append(tierPill(r.recommendation.tier));
+        tr.append(tierCell);
+        tr.append(el("td", "", keyResult(r)));
+        tr.append(el("td", "", memText(r)));
+        tr.append(el("td", "", r.model.context ? Math.round(r.model.context / 1024) + "K" : "not tested"));
+        const src = el("td");
+        if (r.evidence.source) {
+          const a = el("a", "source-link", "report");
+          a.href = GH + encodeURI(r.evidence.source);
+          a.target = "_blank";
+          a.rel = "noopener";
+          src.append(a);
+        }
+        tr.append(src);
+        body.append(tr);
+      });
+      t.append(head, body);
+    }
+    [q, task, tier, sort].forEach(x => x.addEventListener("input", update));
+    update();
+  }
+
+  function renderCompare() {
+    const sels = ["#cmp-a", "#cmp-b", "#cmp-c"].map(x => $(x));
+    const tableEl = $("#cmp-table");
+    if (!sels[0] || !tableEl) return;
+    const recs = D.index.records;
+    sels.forEach(sel => {
+      recs.forEach(r => {
+        const o = el("option", "", r.name);
+        o.value = r.id;
+        sel.append(o);
+      });
+    });
+    const defaults = ["lfm25-8b-a1b", "spark-4b", "bonsai25-ptq-1gpu"];
+    sels.forEach((sel, i) => { if (recs.some(r => r.id === defaults[i])) sel.value = defaults[i]; });
+
+    function sourceCell(r) {
+      const td = el("td");
+      if (r.evidence.source) {
+        const a = el("a", "source-link", "report");
+        a.href = GH + encodeURI(r.evidence.source);
+        a.target = "_blank";
+        a.rel = "noopener";
+        td.append(a);
+      } else {
+        td.textContent = "n/a";
+      }
+      return td;
+    }
+
+    function update() {
+      const chosen = sels.map(sel => recs.find(r => r.id === sel.value)).filter(Boolean);
+      tableEl.innerHTML = "";
+      const head = el("thead"), hr = el("tr");
+      hr.append(el("th", "", "Field"));
+      chosen.forEach(r => hr.append(el("th", "", clean(r.name))));
+      head.append(hr);
+      const body = el("tbody");
+      const rows = [
+        ["Category", r => r.category],
+        ["Tasks", r => r.tasks.map(taskLabel).join(", ")],
+        ["Cards", r => r.gpus === 2 ? "2 T4s" : "1 T4"],
+        ["Tier", r => r.recommendation.tier],
+        ["Protocol", r => r.protocol],
+        ["Engine", r => r.runtime.engine || "not recorded"],
+        ["Quant", r => r.model.quant || "not recorded"],
+        ["Context", r => r.model.context ? Math.round(r.model.context / 1024) + "K tested" : "not tested"],
+        ["Peak memory", r => memText(r)],
+        ["Key result", r => keyResult(r)],
+        ["Why", r => clean(r.recommendation.reason)],
+      ];
+      rows.forEach(([label, fn]) => {
+        const tr = el("tr");
+        tr.append(el("td", "", label));
+        chosen.forEach(r => tr.append(el("td", "", fn(r))));
+        body.append(tr);
+      });
+      const tr = el("tr");
+      tr.append(el("td", "", "Report"));
+      chosen.forEach(r => tr.append(sourceCell(r)));
+      body.append(tr);
+      tableEl.append(head, body);
+      $("#cmp-note").textContent = chosen.length + " records shown. Missing fields are not estimated; unlike tasks are shown side by side, not scored against each other.";
+    }
+    sels.forEach(sel => sel.addEventListener("change", update));
+    update();
+  }
+
+  function renderScaling() {
+    const bars = $("#scale-bars");
+    if (!bars) return;
+    const pairs = [];
+    D.index.records.filter(r => /-1gpu$/.test(r.id)).forEach(one => {
+      const two = D.index.records.find(x => x.id === one.id.replace(/-1gpu$/, "-2gpu"));
+      if (two && one.measurements.decodeTokS && two.measurements.decodeTokS) {
+        pairs.push({ one, two, speedup: two.measurements.decodeTokS / one.measurements.decodeTokS });
+      }
+    });
+    barChart("#scale-bars", pairs.map(p => ({
+      label: p.one.name,
+      sub: num(p.one.measurements.decodeTokS, 2) + " -> " + num(p.two.measurements.decodeTokS, 2) + " tok/s",
+      value: p.speedup,
+      display: num(p.speedup, 2) + "x",
+      color: p.speedup >= 1.5 ? "var(--good)" : "var(--accent)"
+    })), { max: 2, unit: "x", threshold: 2, label: "Measured two-card speedup against an ideal 2x line" });
+    table("#scale-table",
+      ["Model", "One T4 tok/s", "Two T4s tok/s", "Speedup", "Two-card memory"],
+      pairs.map(p => [clean(p.one.name), num(p.one.measurements.decodeTokS, 2),
+        num(p.two.measurements.decodeTokS, 2), num(p.speedup, 2) + "x", memText(p.two)]));
+    const pairedIds = new Set(pairs.flatMap(p => [p.one.id, p.two.id]));
+    const twoOnly = D.index.records.filter(r => r.gpus === 2 && r.category === "llm" && !pairedIds.has(r.id));
+    const noSplit = (D.index.failures || []).find(f => f.id === "inkling-4bit-split");
+    const parts = [
+      "Only " + pairs.length + " LLM pair" + (pairs.length === 1 ? " has" : "s have") + " both card counts measured.",
+      twoOnly.length ? "Measured on two cards only: " + twoOnly.map(r => clean(r.name)).join(", ") + "." : "",
+      noSplit ? "Inkling 4-8 bit files have no cross-GPU split, so a second card does not help." : ""
+    ].filter(Boolean);
+    $("#scale-note").textContent = parts.join(" ");
+
+    const imgPairs = [...new Set(D.imageOptimization.map(m => m.model))].map(model => {
+      const single = D.imageOptimization.find(x => x.model === model && x.mode === "batch4_single_gpu");
+      const dual = D.imageOptimization.find(x => x.model === model && x.mode === "batch2_per_gpu_dual");
+      if (!single || !dual) return null;
+      return { model, single, dual, speedup: dual.imagesPerHour / single.imagesPerHour };
+    }).filter(Boolean);
+    const imgName = id => (D.imageModels.find(m => m.id === id) || {}).name || id;
+    barChart("#scale-img-bars", imgPairs.map(p => ({
+      label: imgName(p.model),
+      sub: num(p.single.imagesPerHour) + " -> " + num(p.dual.imagesPerHour) + " img/h",
+      value: p.speedup,
+      display: num(p.speedup, 2) + "x",
+      color: p.speedup >= 1.8 ? "var(--good)" : "var(--accent)"
+    })), { max: 2.5, unit: "x", threshold: 2, label: "Image throughput speedup from one card to two" });
+    table("#scale-img-table",
+      ["Model", "One card img/h", "Two cards img/h", "Speedup", "Images per run"],
+      imgPairs.map(p => [imgName(p.model), num(p.single.imagesPerHour),
+        num(p.dual.imagesPerHour), num(p.speedup, 2) + "x", "4 total (4 vs 2+2)"]));
+    $("#scale-img-note").textContent = imgPairs.length + " models measured the same 4-image batch on one card and on two. " +
+      "This is batched throughput, not single-image latency.";
+  }
+
+  function formatDuration(sec) {
+    if (!Number.isFinite(sec) || sec <= 0) return "0";
+    if (sec < 60) return num(sec, sec < 10 ? 1 : 0) + " s";
+    if (sec < 3600) return num(sec / 60, 1) + " min";
+    return num(sec / 3600, 1) + " h";
+  }
+
+  function renderPlanner() {
+    const t = $("#plan-table");
+    if (!t) return;
+    const limit = $("#plan-limit"), tokens = $("#plan-tokens");
+    const eligible = task => D.index.records.filter(r =>
+      r.status === "measured_pass" && r.recommendation.tier !== "avoid" &&
+      task.tags.some(tag => r.tasks.includes(tag)) &&
+      (!task.needContext || (r.model.context || 0) >= task.needContext));
+    const rows = FIND_TASKS.map(task => {
+      let rec;
+      if (task.id === "finetune") {
+        rec = D.index.records.find(r => r.id === "ft-unsloth-native");
+      } else {
+        rec = rankRecords(eligible(task), task, "speed")[0];
+      }
+      return { task, rec };
+    });
+
+    function perRunSeconds(row, tokenCount) {
+      if (!row.rec) return null;
+      const m = row.rec.measurements;
+      switch (row.task.id) {
+        case "chat": case "coding": case "agent": case "longcontext":
+          return m.decodeTokS ? tokenCount / m.decodeTokS : null;
+        case "image":
+          return m.coldSecondsPerImage || (m.imagesPerHour ? 3600 / m.imagesPerHour : m.secondsPerImage) || null;
+        case "video": return m.secondsPerClip || null;
+        case "vision": return m.secondsPerImageChat || null;
+        case "finetune": return m.secondsPerRun || null;
+        default: return null;
+      }
+    }
+
+    t.innerHTML = "";
+    const head = el("thead"), hr = el("tr");
+    ["Job", "Best configuration", "Per run", "Runs", "Time"].forEach(h => hr.append(el("th", "", h)));
+    head.append(hr);
+    const body = el("tbody");
+    const entries = [];
+    rows.forEach((row, i) => {
+      const tr = el("tr");
+      tr.append(el("td", "", row.task.label));
+      const cfg = el("td", "", row.rec ? clean(row.rec.name) : "not measured");
+      if (row.rec) cfg.append(el("span", "plan-cards", row.rec.gpus === 2 ? " 2 T4s" : " 1 T4"));
+      tr.append(cfg);
+      const per = el("td", "plan-per", "");
+      tr.append(per);
+      const runCell = el("td");
+      const input = el("input", "plan-runs");
+      input.type = "number"; input.min = "0"; input.step = "1";
+      input.value = row.task.id === "chat" ? "20" : row.task.id === "image" ? "20" : row.task.id === "video" ? "2" : "0";
+      input.setAttribute("aria-label", "Runs for " + row.task.label);
+      if (!row.rec) input.disabled = true;
+      runCell.append(input);
+      tr.append(runCell);
+      const minutes = el("td", "plan-minutes", "");
+      tr.append(minutes);
+      body.append(tr);
+      entries.push({ row, input, per, minutes, tr });
+    });
+    t.append(head, body);
+
+    function update() {
+      const tokenCount = Math.max(1, Number(tokens.value) || 500);
+      const limitMin = Math.max(0.5, Number(limit.value) || 9) * 60;
+      let totalMin = 0;
+      const items = [];
+      entries.forEach(e => {
+        const runs = Math.max(0, Number(e.input.value) || 0);
+        const sec = perRunSeconds(e.row, tokenCount);
+        const mins = sec === null ? 0 : sec * runs / 60;
+        e.per.textContent = sec === null ? "not recorded" : formatDuration(sec) + " per run";
+        e.minutes.textContent = mins > 0 ? formatDuration(mins * 60) : "-";
+        totalMin += mins;
+        if (mins > 0) items.push({ label: e.row.task.label, value: mins, display: formatDuration(mins * 60), color: "var(--accent)" });
+      });
+      const totalSec = totalMin * 60;
+      const over = totalMin > limitMin;
+      const summary = $("#plan-summary");
+      summary.innerHTML = "";
+      summary.classList.toggle("plan-summary--over", over);
+      summary.append(el("strong", "", formatDuration(totalSec)));
+      summary.append(document.createTextNode(
+        " of " + num(limitMin / 60, 1) + " h used (" + num(totalMin / limitMin * 100, 0) + "%). " +
+        (over ? "Over the limit by " + formatDuration((totalMin - limitMin) * 60) + "."
+              : formatDuration((limitMin - totalMin) * 60) + " left. ")));
+      const bars = $("#plan-bars");
+      if (!items.length) {
+        bars.innerHTML = "";
+        bars.append(el("p", "tool-note", "Set at least one run count to see the session estimate."));
+        return;
+      }
+      barChart("#plan-bars", items, {
+        max: Math.max(limitMin, totalMin),
+        unit: "min",
+        threshold: limitMin,
+        axis: ["0", num(limitMin / 60, 1) + " h", num(Math.max(limitMin, totalMin) / 60, 1) + " h"],
+        label: "Estimated session time by job"
+      });
+    }
+    t.addEventListener("input", e => { if (e.target.classList.contains("plan-runs")) update(); });
+    [limit, tokens].forEach(x => x.addEventListener("input", update));
+    update();
+  }
+
   function failureTable(selector, rows) {
     const t = $(selector);
     if (!t || !rows) return;
@@ -787,6 +1102,10 @@
     engineTable("#engines-ft-table", D.engines.finetuning);
     $("#engines-verdict").textContent = D.engines.verdict;
     renderFinder();
+    renderExplorer();
+    renderCompare();
+    renderScaling();
+    renderPlanner();
     if (D.index) failureTable("#failure-table", D.index.failures);
 
     const limits = $("#caveats");
@@ -824,7 +1143,9 @@
     let current = null;
     links.forEach(a => {
       const target = document.getElementById(a.getAttribute("href").slice(1));
-      if (target && target.getBoundingClientRect().top <= 150) current = a;
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      if (r.top <= 160 && r.bottom > 100) current = a;
     });
     links.forEach(a => {
       if (a === current) a.setAttribute("aria-current", "true");

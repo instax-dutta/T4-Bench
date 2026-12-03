@@ -4,6 +4,7 @@ Measured benchmarks of image, video, language, agent and fine-tuning workloads o
 
 **Live site:** https://t4b.sdad.pro
 **Find your workload:** https://t4b.sdad.pro/#find
+**Workbench:** https://t4b.sdad.pro/#tools
 **Source notes:** https://blog.sdad.pro
 
 ## Why this exists

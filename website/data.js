@@ -2341,7 +2341,8 @@ window.BENCH_DATA = {
         },
         "measurements": {
           "peakVramMiB": 7111.0,
-          "loss": 0.829
+          "loss": 0.829,
+          "secondsPerRun": 432.5
         },
         "evidence": {
           "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",

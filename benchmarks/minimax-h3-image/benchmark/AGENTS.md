@@ -4,7 +4,7 @@ Runnable benchmark assets and the results record format for the MiniMax-H3-Image
 ## Ownership
 - `benchmark/results-template.md` - the table and fields every measured run must fill
 - `benchmark/results-summary.csv` - durable local copy of the raw measured runs (server originals are ephemeral)
-- `benchmark/server-archive/**` - full local archive of server data: per-run metrics/PNGs/GPU logs, runner scripts and build/download logs under `working/`, and the original read-only-layer logs and scripts under `root/`
+- `benchmark/server-archive/**` - full local archive of server data: per-run metrics/PNGs/GPU logs, runner scripts and build/download logs under `working/`, and the original read-only-layer logs and scripts under `root/`. Logs above 50 KB are gzipped in place; read them with `gzcat`.
 - Future run scripts and captured result files under `benchmark/`
 
 ## Local Contracts

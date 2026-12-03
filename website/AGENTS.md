@@ -1,11 +1,10 @@
 ## Purpose
-Static decision aid and benchmark log: a workload finder over a canonical measured index, plus every chart and table behind it, rendered with lightweight HTML/CSS/JS.
+Static decision aid and benchmark log: a workload finder and workbench over a canonical measured index, plus every chart and table behind it, rendered with lightweight HTML/CSS/JS.
 
 ## Ownership
 - `index.html`, `styles.css`, `app.js`, `data.js` - the site
 - `benchmark-index.json` - generated canonical index (records, evidence states, failures)
-- `assets/**` - compressed clips and posters
-- `manim/scenes.py` - animation source
+- `assets/**` - social card and logo only
 - `scripts/build_data.py` - data and index generator
 - `scripts/check_data.py` - headline and index assertions
 - `docs/DESIGN.md` - visual direction card
@@ -17,6 +16,8 @@ Static decision aid and benchmark log: a workload finder over a canonical measur
 - Every index record carries a status (`measured_pass`, `measured_failure`, `abandoned`, `not_measured`, `planned`), a protocol (cold or warm) and a source report. No record may claim a measurement it does not have.
 - Unrun work is `planned` or `abandoned`, never a result. Failures keep their measured stage, cause and retry verdict.
 - The finder ranks measured, non-avoid configurations only. When nothing matches, it says so; it never estimates.
+- The workbench (explorer, three-way comparison, GPU scaling lab, session planner) reads only `D.index` and the generated data. It must not carry a second list or hand-written measurement.
+- Planner per-run costs come from measured fields. State what each estimate excludes; never present a planner total as a benchmark.
 - No runtime dependencies, web fonts or chart libraries.
 - No video, autoplay clips or poster frames. Charts are DOM or inline SVG and must stay readable without animation.
 - Every chart has an equivalent `<details>` table.
@@ -35,6 +36,7 @@ Static decision aid and benchmark log: a workload finder over a canonical measur
 - `python3 scripts/build_geo_assets.py`
 - `python3 scripts/check_data.py` - also rejects duplicate ids, bad statuses, unmeasured passes and failures without cause or evidence
 - Serve the folder and capture desktop light, desktop dark and mobile screenshots; record console errors, failed requests and horizontal overflow in `shots/report.json`.
+- Exercise the workbench: explorer filters, all three comparison selects, both scaling pairs, and a planner total above and below the session limit.
 - `node ../scripts/verify-dox.mjs ..` from the unified root.
 
 ## Child DOX Index

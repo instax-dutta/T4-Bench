@@ -83,7 +83,7 @@ When the user requests a durable behavior change, record it here or in the relev
 - `benchmarks/AGENTS.md` - the preserved benchmark projects plus pending/queued staging folders and the compressed media archive, sorted by subject
 - `docs/AGENTS.md` - the cross-project index and comparison notes
 - `scripts/AGENTS.md` - verification oracles reused across projects
-- `website/AGENTS.md` - static workload finder, canonical measured index, failure registry and the evidence behind them
+- `website/AGENTS.md` - static workload finder, workbench tools, canonical measured index, failure registry and the evidence behind them
 
 Scope kept at root: the unified objective, cross-project comparisons, and the
 DOX tree itself. Each benchmark subdirectory keeps its original AGENTS.md and

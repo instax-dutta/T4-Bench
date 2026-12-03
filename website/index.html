@@ -145,6 +145,15 @@
     <nav class="site-nav" aria-label="Primary">
       <a href="#find">Find</a>
       <details class="nav-group">
+        <summary>Tools</summary>
+        <div class="nav-menu">
+          <a href="#explore">Explorer</a>
+          <a href="#compare">Compare three</a>
+          <a href="#scale">GPU scaling</a>
+          <a href="#plan">Session planner</a>
+        </div>
+      </details>
+      <details class="nav-group">
         <summary>Language</summary>
         <div class="nav-menu">
           <a href="#chat">Chat and coding</a>
@@ -167,6 +176,11 @@
       <summary>Menu</summary>
       <div class="mobile-menu">
         <a href="#find">Find your workload</a>
+        <p class="menu-label">Tools</p>
+        <a href="#explore">Configuration explorer</a>
+        <a href="#compare">Compare three</a>
+        <a href="#scale">GPU scaling</a>
+        <a href="#plan">Session planner</a>
         <p class="menu-label">Language</p>
         <a href="#chat">Chat and coding</a>
         <a href="#inkling">Inkling on one card</a>
@@ -268,9 +282,86 @@
     </details>
   </section>
 
-  <section class="section wrap" id="chat">
+  <section class="section wrap" id="tools">
     <div class="section-head">
       <span class="section-num">02</span>
+      <div>
+        <h2>Workbench</h2>
+        <p>Four ways to interrogate the same canonical index: browse every configuration, compare three side by side, see what a second card actually buys, and turn measured per-run costs into a session budget.</p>
+      </div>
+    </div>
+
+    <div class="tool-block">
+      <div class="tool-head">
+        <h3 id="explore">Configuration explorer</h3>
+        <p>Every record in the index, including the ones the finder will not recommend. Filter by task or tier, or search by model, engine or reason.</p>
+      </div>
+      <div class="explore-controls">
+        <label>Search <input id="explore-q" type="search" placeholder="model, engine, reason"></label>
+        <label>Task <select id="explore-task"><option value="">All tasks</option></select></label>
+        <label>Tier <select id="explore-tier"><option value="">All tiers</option><option value="recommended">Recommended</option><option value="viable">Viable</option><option value="avoid">Avoid</option></select></label>
+        <label>Sort <select id="explore-sort"><option value="name">Name</option><option value="memory">Peak memory</option><option value="cards">Cards</option></select></label>
+      </div>
+      <p class="tool-note" id="explore-count"></p>
+      <div class="table-wrap"><table id="explore-table"></table></div>
+    </div>
+
+    <div class="tool-block">
+      <div class="tool-head">
+        <h3 id="compare">Three-way comparison</h3>
+        <p>Put three measured configurations side by side. The table compares recorded fields only; it does not rank unlike jobs.</p>
+      </div>
+      <div class="compare-controls">
+        <label>Left <select id="cmp-a"></select></label>
+        <label>Middle <select id="cmp-b"></select></label>
+        <label>Right <select id="cmp-c"></select></label>
+      </div>
+      <div class="table-wrap"><table id="cmp-table" class="compare-table"></table></div>
+      <p class="tool-note" id="cmp-note"></p>
+    </div>
+
+    <div class="tool-block">
+      <div class="tool-head">
+        <h3 id="scale">GPU scaling lab</h3>
+        <p>A second T4 only helps when the model can split across both cards. This lab shows the measured one-card and two-card pairs, not a theoretical 2x.</p>
+      </div>
+      <div class="split">
+        <div class="chart-card">
+          <div class="chart-head"><h3>Measured speedup</h3><span>2x T4 versus 1x T4</span></div>
+          <div id="scale-bars" class="bar-chart"></div>
+          <p class="chart-note" id="scale-note"></p>
+        </div>
+        <div class="table-wrap"><table id="scale-table"></table></div>
+      </div>
+      <div class="split">
+        <div class="chart-card">
+          <div class="chart-head"><h3>Image throughput scaling</h3><span>same 4-image batch, 1x versus 2x T4</span></div>
+          <div id="scale-img-bars" class="bar-chart"></div>
+          <p class="chart-note" id="scale-img-note"></p>
+        </div>
+        <div class="table-wrap"><table id="scale-img-table"></table></div>
+      </div>
+    </div>
+
+    <div class="tool-block">
+      <div class="tool-head">
+        <h3 id="plan">Session planner</h3>
+        <p>Estimate how much of a Kaggle session a mix of runs will take, using measured per-run costs and your own run counts. Set runs to zero to leave a job out.</p>
+      </div>
+      <div class="planner-controls">
+        <label>Session limit (hours) <input id="plan-limit" type="number" min="1" max="24" step="0.5" value="9"></label>
+        <label>Output tokens per chat run <input id="plan-tokens" type="number" min="50" max="100000" step="50" value="500"></label>
+      </div>
+      <div class="table-wrap"><table id="plan-table" class="plan-table"></table></div>
+      <div class="plan-summary" id="plan-summary" aria-live="polite"></div>
+      <div id="plan-bars" class="bar-chart"></div>
+      <p class="chart-note">Estimates exclude model load, downloads, setup and queue time. Chat jobs use decode speed only. Images use the cold single-image median, video uses the warm per-clip time, and fine-tuning uses the measured 50-step recipe.</p>
+    </div>
+  </section>
+
+  <section class="section wrap" id="chat">
+    <div class="section-head">
+      <span class="section-num">03</span>
       <div>
         <h2>Chat and coding models</h2>
         <p>Speed after the model is loaded. <strong>Reply speed</strong> is newly written tokens per second; <strong>prompt speed</strong> is how fast the model reads your input. For a coding agent, prompt speed is what makes it feel responsive between turns.</p>
@@ -300,7 +391,7 @@
 
   <section class="section wrap" id="inkling">
     <div class="section-head">
-      <span class="section-num">03</span>
+      <span class="section-num">04</span>
       <div>
         <h2>Inkling-2-Mini on one card</h2>
         <p>A 26B looped mixture-of-experts model with a 1M-token context window. The practical question is not whether it fits, but which file gives the best speed and context before it hits the 15 GB card limit.</p>
@@ -325,7 +416,7 @@
 
   <section class="section wrap" id="agents">
     <div class="section-head">
-      <span class="section-num">04</span>
+      <span class="section-num">05</span>
       <div>
         <h2>Spark 1.7B vs 4B: the small-agent trade-off</h2>
         <p>Both fit one T4. The 4B model passes all three tasks; the 1.7B is faster and lighter but fails the from-scratch LRU task. This is the clearest example of a small model buying reliability with memory.</p>
@@ -354,7 +445,7 @@
 
   <section class="section wrap" id="ternary">
     <div class="section-head">
-      <span class="section-num">05</span>
+      <span class="section-num">06</span>
       <div>
         <h2>Long context: Bonsai 2.5 on one or two cards</h2>
         <p>The Q2_0 file runs on stock llama.cpp; PTQ1_0 needs the PrismML fork and is about twice as fast. Both pass the short and long coding tasks, hold 100K on one card and the full 262K across two. The old Bonsai 2 is kept only as the baseline.</p>
@@ -396,7 +487,7 @@
 
   <section class="section wrap" id="media">
     <div class="section-head">
-      <span class="section-num">06</span>
+      <span class="section-num">07</span>
       <div>
         <h2>Images and video</h2>
         <p>Two different jobs. Images are measured as finished pictures per hour; video is measured as seconds per clip, so lower is better. Do not compare the two numbers.</p>
@@ -423,7 +514,7 @@
 
   <section class="section wrap" id="memory">
     <div class="section-head">
-      <span class="section-num">07</span>
+      <span class="section-num">08</span>
       <div>
         <h2>Fine-tuning and the memory wall</h2>
         <p>Every result here is bounded by 15 GB per card. Fine-tuning an 8B model and running a 126 GB image model are two different ways to hit that wall.</p>
@@ -450,7 +541,7 @@
 
   <section class="section wrap" id="limits">
     <div class="section-head">
-      <span class="section-num">08</span>
+      <span class="section-num">09</span>
       <div>
         <h2>Engines and failures</h2>
         <p>What actually ran on this box, and what broke before it could run. This is a compatibility record, not a general ranking. A failure is a result about this machine and runtime, not a verdict on the model.</p>
@@ -473,7 +564,7 @@
 
   <section class="section wrap" id="method">
     <div class="section-head">
-      <span class="section-num">09</span>
+      <span class="section-num">10</span>
       <div>
         <h2>How to read this</h2>
         <p>Every number comes from a saved run on the same machine. The charts are summaries; the tables are the record.</p>

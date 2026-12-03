@@ -18,8 +18,8 @@ then visit `http://127.0.0.1:8000/`.
   embeds `benchmark-index.json`, the canonical record set behind the finder.
 - Charts are DOM bars and inline SVG. There are no video files, posters,
   autoplay elements or animation runtimes.
-- Page payload is about 174 KB of HTML, CSS, JS and data before images, or
-  roughly 37 KB compressed. The social card and logo are the only images.
+- Page payload is about 196 KB of HTML, CSS, JS and data before images, or
+  roughly 41 KB compressed. The social card and logo are the only images.
 
 ## Data pipeline
 ```
@@ -55,6 +55,9 @@ and the numbers cannot drift.
 - Task matrix: pass/fail across the three Spark agent tasks.
 - Workload finder: task, card count, context and priority filters over the
   canonical index. It returns an explicit no-match state instead of guessing.
+- Workbench: a 40-record explorer with search and tier filters, a three-way
+  comparison table, a GPU scaling lab for measured one-vs-two-card pairs, and
+  a session planner built from measured per-run costs.
 - Quick answers: the same generated answers used by the FAQ schema, visible
   in a disclosure under the finder.
 - Failure registry: measured failures and abandoned runs with stage, cause
@@ -62,8 +65,8 @@ and the numbers cannot drift.
 - Every chart has a title, units, a direction cue, an accessible label and
   an equivalent `<details>` table.
 
-The old `manim/scenes.py` source is kept as a legacy artifact. The website
-no longer renders or ships video.
+The website no longer renders or ships video; the old Manim source was
+removed with the last animated assets.
 
 ## Interaction and accessibility
 - Native `<details>` disclosures keep the long tables out of the first

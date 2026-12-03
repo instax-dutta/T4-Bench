@@ -8,23 +8,28 @@
   "console_errors": [],
   "failed_requests": [],
   "mobile_horizontal_overflow_px": 0,
-  "page_payload_bytes": 174256,
+  "page_payload_bytes": 196424,
   "resources": {
-    "index.html": 31941,
-    "styles.css": 23998,
-    "data.js": 80598,
-    "app.js": 37719
+    "index.html": 36695,
+    "styles.css": 27020,
+    "data.js": 80632,
+    "app.js": 52077
   },
   "counts": {
-    "sections": 10,
-    "bar_rows": 38,
+    "sections": 11,
+    "bar_rows": 47,
     "scatter_dots": 16,
-    "tables": 15,
-    "images": 0
+    "tables": 20,
+    "images": 0,
+    "explorer_records": 40,
+    "compare_columns": 3,
+    "scaling_llm_pairs": 2,
+    "scaling_image_pairs": 4
   },
   "screenshots": [
     "page-1280x900-light.jpg",
     "page-1280x900-dark.jpg",
+    "tools-1280x900-light.jpg",
     "page-390x844-light.jpg",
     "data-1280x900-light.jpg"
   ]

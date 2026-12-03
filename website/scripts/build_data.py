@@ -477,11 +477,14 @@ for r in EXTRA["fineTuning"]["results"]:
     if "OOM" in str(r["result"]):
         continue
     arm = r["arm"].replace("`", "")
+    meas = {"peakVramMiB": r["peakMiB"], "loss": r["loss"]}
+    if "unsloth_native" in arm:
+        meas["secondsPerRun"] = round(50 * 8.65, 1)  # 50-step recipe, 8.65 s/step measured
     records.append(rec(
         "ft-" + re.sub(r"[^a-z0-9]+", "-", arm.lower()).strip("-"), f"8B QLoRA: {arm}",
         "finetuning", ["finetuning"], gpus=1, protocol="cold",
         quant="NF4 QLoRA", engine="Unsloth" if "unsloth" in arm else "transformers",
-        measurements={"peakVramMiB": r["peakMiB"], "loss": r["loss"]},
+        measurements=meas,
         source=FT_SRC, dataset="benchmarks/llm-and-training/extracted.json",
         tier="recommended" if "unsloth_native" in arm else "viable",
         reason=("Leanest measured fine-tune at 6.9 GiB peak." if "unsloth_native" in arm

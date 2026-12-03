@@ -319,6 +319,7 @@ section[id],h3[id]{scroll-margin-top:76px}
   margin-top:22px;
   align-items:stretch;
 }
+.split > *{min-width:0}
 .chart-axis{
   display:flex;justify-content:space-between;gap:8px;
   padding-bottom:7px;margin-bottom:12px;
@@ -535,6 +536,40 @@ tbody tr:hover{background:var(--surface-2)}
 .faq-item h3{margin:0 0 5px;font-size:15px;line-height:1.25;letter-spacing:-.01em}
 .faq-item p{margin:0;max-width:88ch;color:var(--muted);font-size:13px;line-height:1.55}
 .faq-item a{color:var(--accent)}
+
+.tool-block{margin-top:46px;padding-top:30px;border-top:1px solid var(--line)}
+.tool-block:first-of-type{margin-top:36px}
+.tool-head h3{margin:0;font-size:21px;line-height:1.15;letter-spacing:-.025em}
+.tool-head p{max-width:82ch;margin:7px 0 15px;color:var(--muted);font-size:12px;line-height:1.5}
+.explore-controls,.compare-controls,.planner-controls{display:grid;gap:12px;margin:0 0 12px}
+.explore-controls{grid-template-columns:1.4fr 1fr 1fr .8fr}
+.compare-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+.planner-controls{grid-template-columns:repeat(2,minmax(0,220px))}
+.explore-controls label,.compare-controls label,.planner-controls label{display:grid;gap:5px;font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.explore-controls input,.explore-controls select,.compare-controls select,.planner-controls input{width:100%;padding:8px 10px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:13px var(--sans)}
+.tool-note{color:var(--muted);font-size:11px;line-height:1.45;margin:8px 0 0}
+#explore-table,#scale-table{table-layout:fixed;min-width:0}
+#explore-table th:nth-child(1){width:22%}
+#explore-table th:nth-child(2){width:15%}
+#explore-table th:nth-child(3){width:7%}
+#explore-table th:nth-child(4){width:9%}
+#explore-table th:nth-child(5){width:16%}
+#explore-table th:nth-child(6){width:11%}
+#explore-table th:nth-child(7){width:8%}
+#explore-table th:nth-child(8){width:7%}
+#explore-table td{white-space:normal;line-height:1.4}
+.compare-table{table-layout:fixed;min-width:0}
+.compare-table th:first-child{width:16%}
+.compare-table th{width:28%}
+.compare-table td{white-space:normal;line-height:1.45}
+.compare-table td:first-child{font-weight:650}
+.plan-table input{width:82px;padding:6px 8px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:12px var(--mono)}
+.plan-cards{color:var(--muted);font:9px var(--mono);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.plan-summary{margin:14px 0 6px;padding:13px 15px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);font-size:13px;line-height:1.45}
+.plan-summary strong{margin-right:2px;color:var(--ink);font:700 20px/1 var(--mono);letter-spacing:-.03em}
+.plan-summary--over{border-color:var(--bad)}
+.plan-summary--over strong{color:var(--bad)}
+#plan-bars{margin-top:16px}
 .data-links{margin-top:36px;padding-top:26px;border-top:1px solid var(--line-strong)}
 .link-list{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin:0;padding:0;list-style:none}
 .link-list li{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -607,6 +642,19 @@ tbody tr:hover{background:var(--surface-2)}
   .find-alts{grid-template-columns:1fr}
   .finder-controls{grid-template-columns:1fr}
   .find-facts{grid-template-columns:1fr 1fr}
+  .explore-controls,.compare-controls,.planner-controls{grid-template-columns:1fr}
+  .tool-block{margin-top:34px;padding-top:24px}
+  #plan-table{min-width:0;table-layout:fixed}
+  #plan-table th:nth-child(1){width:22%}
+  #plan-table th:nth-child(2){width:32%}
+  #plan-table th:nth-child(3){width:18%}
+  #plan-table th:nth-child(4){width:13%}
+  #plan-table th:nth-child(5){width:15%}
+  #plan-table td{white-space:normal;line-height:1.35}
+  .plan-cards{display:block;white-space:normal}
+  #explore-table{min-width:760px;table-layout:auto}
+  .compare-table{min-width:620px}
+  #scale-table{min-width:520px;table-layout:auto}
   .glance-table thead{display:none}
   .glance-table tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}
   .glance-table td{display:block;border:0;padding:2px 0;white-space:normal}
