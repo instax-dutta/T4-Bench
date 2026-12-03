@@ -44,6 +44,11 @@ sections.append(("Ternary 27B, one T4", ["Packing", "Prompt tok/s", "Reply tok/s
     [[t["packing"], t["pp512"], t["tg128"]] for t in D["ternary"]["singleT4"]]))
 sections.append(("Ternary 27B, two T4s", ["Packing", "Prompt tok/s", "Reply tok/s"],
     [[t["packing"], t["pp512"], t["tg128"]] for t in D["ternary"]["dualT4"]]))
+sections.append(("Bonsai 2.5 27B throughput", ["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM", "Agent"],
+    [[f["name"], f["runtime"], f["decode512"], f["decode4k"], f["decode16k"], f["decode32k"], f["decode64k"],
+      round(f["peak1gpuMiB"]/1024, 1), f["agent"]] for f in D["bonsai25"]["files"]]))
+sections.append(("Bonsai 2.5 27B context", ["Model", "Cards", "Context", "VRAM", "Result"],
+    [[r["model"], r["cards"], r["context"], r["vram"], r["result"]] for r in D["bonsai25"]["context"]]))
 sections.append(("Fine-tuning", ["Method", "Result", "Peak GB", "Loss"],
     [[r["arm"].replace("`", ""), r["result"], round(r["peakMiB"] / 1024, 1),
       r["loss"] if r["loss"] is not None else "—"] for r in D["fineTuning"]["results"]]))
@@ -124,6 +129,10 @@ video_names = {
 spark_score = next((r for r in D["spark"]["tasks"] if "Agentic score" in r["task"]), None)
 ternary_single = D["ternary"]["singleT4"][0]
 ternary_dual = D["ternary"]["dualT4"][0]
+bq = D["bonsai25"]["files"][0]
+bp = D["bonsai25"]["files"][1]
+bdual_q2 = D["bonsai25"]["dual"][0]
+bdual_ptq = D["bonsai25"]["dual"][1]
 llms_text = f"""# T4-Bench
 
 > Measured throughput, memory and tool-use results for open models on a Kaggle 2x Tesla T4 notebook. Every figure comes from a saved run on the same machine.
@@ -136,6 +145,7 @@ llms_text = f"""# T4-Bench
 
 - Fastest chat model: {top_chat['model']} at {fmt(top_chat['decodeTokS'])} tok/s decode and {fmt(top_chat['prefillTokS'])} tok/s prompt, {top_chat['vramGB']} GB VRAM, {top_chat['gpus']}.
 - Fastest one-card 26B: {fastest['name']} at {fmt(fastest['tg'], 2)} tok/s, 32K context, {fmt(fastest['peakVramMiB']/1024, 1)} GB VRAM.
+- Fastest 27B: Bonsai 2.5 PTQ1_0 at 29.46 tok/s, 5.58 GiB, 100K context on one T4; Q2_0 on stock llama.cpp is 15.76 tok/s. Both hold 262K across two cards.
 - Fastest image model: {top_image['name']} at {top_image['bestThroughput']} images/hour, {round(top_image['peakVramMiB']/1024,1)} GB VRAM.
 - Fastest warm video clip: {video_names.get(top_video['model'], top_video['model'])} at {fmt(top_video['perClip'])} s per {top_video['frames']}-frame clip, {round(top_video['peakVramMiB']/1024,1)} GB VRAM.
 - Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
@@ -151,21 +161,28 @@ llms_text = f"""# T4-Bench
 This is one of the few models with enough data for its own section: three agent tasks, five inference metrics, and a direct memory/speed trade-off.
 
 - Agent score: Spark 1.7B {spark_score['small'] if spark_score else '2/3'}; Spark 4B {spark_score['large'] if spark_score else '3/3'}.
+- Prompt speed, Spark 1.7B Q4_K_M on llama.cpp b12858: 4475.51 tok/s at 512 tokens and 4185.38 at 4K, 3 reps. Decode is 125.83 tok/s at 512.
 - The 4B passes the from-scratch LRU task; the 1.7B fails it and never writes a working file.
 - Spark 4B is more reliable but uses about 10-12 GB under agentic load and can OOM in long sessions. Spark 1.7B is stable around 4.8 GB.
 - Spark 4B is slower: about 12 tok/s thinking-on versus about 16 tok/s for the 1.7B.
 
 {md_table(["Metric", "Spark 1.7B", "Spark 4B"], [[r["metric"], r["small"], r["large"]] for r in D["spark"]["inference"]])}
 
-## Ternary 27B: long context on two cards
+## Ternary 27B: Bonsai 2.5 on one or two cards
 
-This is the other model with enough comparison data for its own section: one-card and two-card throughput, two single-card packings, and a three-step context ladder.
+This is the other model with enough comparison data for its own section: two new 2-bit files, one-card and two-card throughput, and a three-step context ladder.
 
-- One T4 with {ternary_single['packing']}: {fmt(ternary_single['tg128'])} tok/s reply, {fmt(ternary_single['pp512'])} tok/s prompt.
-- Two T4s with {ternary_dual['packing']}: {fmt(ternary_dual['tg128'])} tok/s reply, {fmt(ternary_dual['pp512'])} tok/s prompt.
-- 4K context uses about 7.2 GB on one card; 64K uses 12.4 GB split; 262K uses 26.2 GB across both cards.
+- Bonsai 2.5 Q2_0 (7.15 GiB, stock llama.cpp b12858): {fmt(bq['decode512'], 2)} tok/s at 512, {fmt(bq['decode4k'], 2)} at 4K, {fmt(bq['decode16k'], 2)} at 16K, {fmt(bq['decode32k'], 2)} at 32K, {fmt(bq['decode64k'], 2)} at 64K.
+- Bonsai 2.5 PTQ1_0 (5.58 GiB, PrismML fork): {fmt(bp['decode512'], 2)} tok/s at 512, {fmt(bp['decode4k'], 2)} at 4K, {fmt(bp['decode16k'], 2)} at 16K, {fmt(bp['decode32k'], 2)} at 32K, {fmt(bp['decode64k'], 2)} at 64K.
+- Two cards: Q2_0 {fmt(bdual_q2['decode512'], 2)} tok/s, PTQ1_0 {fmt(bdual_ptq['decode512'], 2)} tok/s.
+- One-card context: Q2_0 102,400 tokens at 13.7 GB; PTQ1_0 102,400 at 12.2 GB.
+- Two-card context: Q2_0 262,144 at 25.8 GB total; PTQ1_0 262,144 at 24.3 GB total.
+- Agent smoke test: both files passed 2/2 tasks. The old Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two.
 
-{md_table(["Context", "VRAM", "Notes"], [[r["context"], r["vram"], r["notes"]] for r in D["ternary"]["context"]])}
+{md_table(["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM", "Agent"],
+    [[f["name"], f["runtime"], f["decode512"], f["decode4k"], f["decode16k"], f["decode32k"], f["decode64k"], round(f["peak1gpuMiB"]/1024, 1), f["agent"]] for f in D["bonsai25"]["files"]])}
+
+{md_table(["Model", "Cards", "Context", "VRAM", "Result"], [[r["model"], r["cards"], r["context"], r["vram"], r["result"]] for r in D["bonsai25"]["context"]])}
 
 ## Inkling-2-Mini on one T4
 
@@ -205,6 +222,7 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 - All tables: https://t4b.sdad.pro/benchmarks.html
 - Full text: https://t4b.sdad.pro/llms-full.txt
 - Repository: https://github.com/instax-dutta/T4-Bench
+- Bonsai 2.5 report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/llm-and-training/sources/Ternary%20Bonsai%202.5%2027B%20T4%20Benchmark%20Report.md
 """
 
 sections.append(("Inference engines on 2x T4", ["#", "Engine", "Status", "Best measured", "What it ran"],
@@ -217,14 +235,14 @@ sections.append(("Fine-tuning engines on 2x T4", ["#", "Engine", "Status", "Best
 html_parts = ["""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>All benchmark data: T4-Bench</title>
-<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including Spark 1.7B vs 4B agent results, Ternary 27B at 262K context, and Inkling-2-Mini at 38.4 tokens/second on one T4.">
+<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including Spark 1.7B vs 4B agent results, Ternary Bonsai 2.5 at 29.5 tokens/second with 262K context on two T4s, and Inkling-2-Mini at 38.4 tokens/second on one T4.">
 <link rel="canonical" href="https://t4b.sdad.pro/benchmarks.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230E1110'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">""" + json.dumps({
   "@context": "https://schema.org", "@type": "Dataset",
   "name": "T4-Bench: Kaggle 2x Tesla T4 benchmark results",
-  "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs. Includes Spark 1.7B vs 4B agent tasks, Ternary 27B one-card and two-card context results, and the Inkling-2-Mini stock-GGUF pass: 31.9-38.4 tokens/second single-card on nine quants, 16K-32K context, and a two-task tool loop.",
+  "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs. Includes Spark 1.7B vs 4B agent tasks, Bonsai 2.5 one-card and two-card context results, and the Inkling-2-Mini stock-GGUF pass: 31.9-38.4 tokens/second single-card on nine quants, 16K-32K context, and a two-task tool loop.",
   "url": BASE + "/benchmarks.html",
   "creator": {"@type": "Organization", "name": "T4-Bench", "url": BASE},
   "datePublished": "2026-12-03",

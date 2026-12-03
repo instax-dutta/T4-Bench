@@ -1,0 +1,23 @@
+engine,quant,pp,tg,gpus,ctx,wall_s,prompt_tok_s,decode_tok_s,peak_gpu0_mib,peak_gpu1_mib,tool_calls,exit_code,note
+llama.cpp,bonsai25-q2,512,128,1,auto,34.3,343.75 ± 0.90,15.76 ± 0.56,7943,105,,0,target_ctx=65536
+llama.cpp,bonsai25-q2,4096,128,1,auto,81.6,311.92 ± 5.11,15.23 ± 0.05,8151,105,,0,target_ctx=65536
+llama.cpp,bonsai25-q2,16384,128,1,auto,256.3,291.48 ± 0.88,14.81 ± 0.06,8931,5911,,0,target_ctx=65536
+llama.cpp,bonsai25-q2,32768,128,1,auto,533.5,260.52 ± 0.38,14.78 ± 0.03,9971,105,,0,target_ctx=65536
+llama.cpp,bonsai25-q2,65536,128,1,auto,617.2,217.01 ± 0.00,14.84 ± 0.00,12051,105,,0,target_ctx=65536
+llama.cpp,bonsai25-ptq,512,128,1,auto,23.1,304.38 ± 0.96,29.46 ± 0.37,6413,105,,0,target_ctx=65536
+llama.cpp,bonsai25-ptq,4096,128,1,auto,74.7,280.27 ± 8.83,29.24 ± 0.09,6625,105,,0,target_ctx=65536
+llama.cpp,bonsai25-ptq,16384,128,1,auto,259.7,271.04 ± 1.05,28.27 ± 0.06,7405,105,,0,target_ctx=65536
+llama.cpp,bonsai25-ptq,32768,128,1,auto,541.1,250.27 ± 0.35,28.18 ± 0.01,8445,105,,0,target_ctx=65536
+llama.cpp,bonsai25-ptq,65536,128,1,auto,606.7,219.36 ± 0.00,28.16 ± 0.00,10525,105,,0,target_ctx=65536
+llama.cpp,spark-1.7b-q4,512,128,1,auto,98.7,4475.51 ± 23.29,125.83 ± 4.33,1583,105,,0,target_ctx=32768
+llama.cpp,spark-1.7b-q4,4096,128,1,auto,8.8,4185.38 ± 6.42,126.69 ± 0.46,1655,105,,0,target_ctx=32768
+llama.cpp-agent,range_inclusive,,,1,65536,18.6,170.2,30.0,,,6,0,model=bonsai25-ptq turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,65536,27.6,131.0,28.0,,,7,0,model=bonsai25-ptq turns=6 pass=yes kv=f16
+llama.cpp-agent,range_inclusive,,,1,65536,32.6,164.7,14.4,,,6,0,model=bonsai25-q2 turns=6 pass=yes kv=f16
+llama.cpp-agent,missing_import,,,1,65536,44.8,130.9,14.7,,,7,0,model=bonsai25-q2 turns=6 pass=yes kv=f16
+llama.cpp-context,bonsai25-q2,,,1,102400,9.4,,,14011,105,,0,loaded and answered
+llama.cpp-context,bonsai25-ptq,,,1,102400,7.2,,,12485,105,,0,loaded and answered
+llama.cpp-context,bonsai25-q2,,,2,262144,9.8,,,13129,13269,,0,loaded and answered
+llama.cpp-context,bonsai25-ptq,,,2,262144,9.5,,,12381,12503,,0,loaded and answered
+llama.cpp,bonsai25-q2,512,128,2,auto,27.1,351.48 ± 0.29,22.37 ± 0.19,3947,4477,,0,target_ctx=262144
+llama.cpp,bonsai25-ptq,512,128,2,auto,21.4,305.07 ± 0.82,34.46 ± 0.05,3197,3697,,0,target_ctx=262144

@@ -10,6 +10,7 @@
 
 - Fastest chat model: LiquidAI LFM2.5-8B-A1B at 119 tok/s decode and 800 tok/s prompt, 5.7 GB VRAM, 1x T4.
 - Fastest one-card 26B: drofn 8GB-32K at 38.39 tok/s, 32K context, 7.7 GB VRAM.
+- Fastest 27B: Bonsai 2.5 PTQ1_0 at 29.46 tok/s, 5.58 GiB, 100K context on one T4; Q2_0 on stock llama.cpp is 15.76 tok/s. Both hold 262K across two cards.
 - Fastest image model: FLUX.2 klein 4B at 374 images/hour, 3.6 GB VRAM.
 - Fastest warm video clip: LTX-Video 2B, 4-step at 27.6 s per 49-frame clip, 10.8 GB VRAM.
 - Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
@@ -20,7 +21,7 @@
 | Model | Reply tok/s | Prompt tok/s | VRAM GB | GPUs |
 |---|---|---|---|---|
 | LiquidAI LFM2.5-8B-A1B | 119 | 800 | 5.7 | 1x T4 |
-| XHToken Spark-X2.5-1.7B | 100 | n/a | 1.3 | 1x T4 |
+| XHToken Spark-X2.5-1.7B | 100 | 4476 | 1.3 | 1x T4 |
 | Qwen3-Coder-30B-A3B | 71 | 165 | 22.0 | 2x T4 split |
 | XHToken Spark-X2.5-4B | 54 | 1385 | 3.7 | 1x T4 |
 | Inkling-2-Mini drofn 8GB-32K (stock GGUF) | 38.4 | 541 | 7.7 | 1x T4 |
@@ -32,6 +33,7 @@
 This is one of the few models with enough data for its own section: three agent tasks, five inference metrics, and a direct memory/speed trade-off.
 
 - Agent score: Spark 1.7B **2/3**; Spark 4B **3/3**.
+- Prompt speed, Spark 1.7B Q4_K_M on llama.cpp b12858: 4475.51 tok/s at 512 tokens and 4185.38 at 4K, 3 reps. Decode is 125.83 tok/s at 512.
 - The 4B passes the from-scratch LRU task; the 1.7B fails it and never writes a working file.
 - Spark 4B is more reliable but uses about 10-12 GB under agentic load and can OOM in long sessions. Spark 1.7B is stable around 4.8 GB.
 - Spark 4B is slower: about 12 tok/s thinking-on versus about 16 tok/s for the 1.7B.
@@ -44,19 +46,28 @@ This is one of the few models with enough data for its own section: three agent 
 | Throughput (thinking on, T4) | ~16 tok/s | ~12 tok/s |
 | Trivial-Q thinking length | 179 tokens (verbose) | 54 tokens (decisive) |
 
-## Ternary 27B: long context on two cards
+## Ternary 27B: Bonsai 2.5 on one or two cards
 
-This is the other model with enough comparison data for its own section: one-card and two-card throughput, two single-card packings, and a three-step context ladder.
+This is the other model with enough comparison data for its own section: two new 2-bit files, one-card and two-card throughput, and a three-step context ladder.
 
-- One T4 with PQ2_0: 15.1 tok/s reply, 293.9 tok/s prompt.
-- Two T4s with PQ2_0: 22.9 tok/s reply, 313 tok/s prompt.
-- 4K context uses about 7.2 GB on one card; 64K uses 12.4 GB split; 262K uses 26.2 GB across both cards.
+- Bonsai 2.5 Q2_0 (7.15 GiB, stock llama.cpp b12858): 15.76 tok/s at 512, 15.23 at 4K, 14.81 at 16K, 14.78 at 32K, 14.84 at 64K.
+- Bonsai 2.5 PTQ1_0 (5.58 GiB, PrismML fork): 29.46 tok/s at 512, 29.24 at 4K, 28.27 at 16K, 28.18 at 32K, 28.16 at 64K.
+- Two cards: Q2_0 22.37 tok/s, PTQ1_0 34.46 tok/s.
+- One-card context: Q2_0 102,400 tokens at 13.7 GB; PTQ1_0 102,400 at 12.2 GB.
+- Two-card context: Q2_0 262,144 at 25.8 GB total; PTQ1_0 262,144 at 24.3 GB total.
+- Agent smoke test: both files passed 2/2 tasks. The old Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two.
 
-| Context | VRAM | Notes |
-|---|---|---|
-| 4k | ~7.2 GB (single T4) | weights only + tiny KV |
-| 64k | 12.4 GB (6.15 + 6.29 split) | opencode server config |
-| 262144 (full) | 26.2 GB (13.0 + 13.2 split) | loads and serves on 2xT4 |
+| Model | Runtime | 512 | 4K | 16K | 32K | 64K | Peak VRAM | Agent |
+|---|---|---|---|---|---|---|---|---|
+| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 2/2 |
+| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 2/2 |
+
+| Model | Cards | Context | VRAM | Result |
+|---|---|---|---|---|
+| Bonsai 2.5 Q2_0 | 1 T4 | 102,400 | 13.7 GB total | loaded and answered |
+| Bonsai 2.5 PTQ1_0 | 1 T4 | 102,400 | 12.2 GB total | loaded and answered |
+| Bonsai 2.5 Q2_0 | 2 T4s | 262,144 | 25.8 GB total | loaded and answered |
+| Bonsai 2.5 PTQ1_0 | 2 T4s | 262,144 | 24.3 GB total | loaded and answered |
 
 ## Inkling-2-Mini on one T4
 
@@ -112,3 +123,4 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 - All tables: https://t4b.sdad.pro/benchmarks.html
 - Full text: https://t4b.sdad.pro/llms-full.txt
 - Repository: https://github.com/instax-dutta/T4-Bench
+- Bonsai 2.5 report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/llm-and-training/sources/Ternary%20Bonsai%202.5%2027B%20T4%20Benchmark%20Report.md

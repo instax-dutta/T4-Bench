@@ -16,7 +16,7 @@ then visit `http://127.0.0.1:8000/`.
 - One generated `data.js` (~24 KB) read from the archived CSV/JSON files.
 - Charts are DOM bars and inline SVG. There are no video files, posters,
   autoplay elements or animation runtimes.
-- Page payload is about 80 KB of HTML, CSS, JS and data before images. The
+- Page payload is about 84 KB of HTML, CSS, JS and data before images. The
   social card and logo are the only image assets.
 
 ## Data pipeline
@@ -43,6 +43,7 @@ assets from that data so the model sections and numbers do not drift.
 - Horizontal bars: reply speed, prompt speed, image throughput, training
   memory, H3 precision and the one-vs-two-T4 comparison.
 - Scatter: model speed against graphics memory, with the 15 GB card line.
+- Ternary Bonsai 2.5: one-card and two-card speed plus the 100K/262K context ladder.
 - Log-scale bars: video seconds per clip, because the range is 27.6 s to
   1053 s.
 - Task matrix: pass/fail across the three Spark agent tasks.

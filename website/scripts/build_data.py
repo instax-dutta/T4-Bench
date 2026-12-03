@@ -281,6 +281,7 @@ data = {
             "engine": "llama.cpp b12858 (CUDA 12.8 prebuilt), stock GGUF",
         },
     },
+    "bonsai25": EXTRA["bonsai25"],
     "agentConcurrency": EXTRA["agentConcurrency"],
     "toolEval": EXTRA["toolEval"],
     "fineTuning": EXTRA["fineTuning"],

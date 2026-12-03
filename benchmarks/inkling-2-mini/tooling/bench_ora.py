@@ -86,7 +86,7 @@ def row(**kw):
 
 def bench(gguf, quant, pp, tg, gpus, ctx=None):
     # llama-bench has no -c; it sizes the context from -p and -n.
-    cmd = [BIN, "-m", gguf, "-p", str(pp), "-n", str(tg), "-r", "3"]
+    cmd = [BIN, "-m", gguf, "-p", str(pp), "-n", str(tg), "-r", os.environ.get("BENCH_REPS", "3")]
     if os.environ.get("BENCH_FA"):
         cmd += ["-fa", os.environ["BENCH_FA"]]
     if gpus == "1":
@@ -113,8 +113,8 @@ def bench(gguf, quant, pp, tg, gpus, ctx=None):
         note=f"target_ctx={ctx or 'default'}")
 
 
-def wait_server(log, port):
-    deadline = time.time() + 300
+def wait_server(log, port, timeout=300):
+    deadline = time.time() + timeout
     while time.time() < deadline:
         try:
             if "listening" in open(log, errors="replace").read():

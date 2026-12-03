@@ -3,7 +3,8 @@
     "2x Tesla T4 Kaggle Benchmarks.md",
     "Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
     "Spark X2.5 Agentic Benchmark Report.md",
-    "Ternary Bonsai 2 27B Benchmark Report.md"
+    "Ternary Bonsai 2 27B Benchmark Report.md",
+    "Ternary Bonsai 2.5 27B T4 Benchmark Report.md"
   ],
   "hardware": "2x NVIDIA Tesla T4 15 GB, 31 GB RAM, 4 vCPU, Kaggle",
   "llmScoreboard": [
@@ -20,8 +21,10 @@
       "sizeGB": 1.1,
       "vramGB": 1.3,
       "decodeTokS": 100.0,
-      "prefillTokS": null,
-      "gpus": "1x T4"
+      "prefillTokS": 4475.51,
+      "gpus": "1x T4",
+      "prefill4kTokS": 4185.38,
+      "prefillNote": "llama.cpp b12858, Q4_K_M, pp512/pp4096, 3 reps"
     },
     {
       "model": "XHToken Spark-X2.5-4B",
@@ -234,6 +237,108 @@
         "context": "262144 (full)",
         "vram": "**26.2 GB** (13.0 + 13.2 split)",
         "notes": "loads and serves on 2xT4"
+      }
+    ]
+  },
+  "bonsai25": {
+    "files": [
+      {
+        "id": "q2",
+        "name": "Bonsai 2.5 Q2_0",
+        "sizeGiB": 7.15,
+        "runtime": "stock llama.cpp b12858",
+        "prefill512": 343.75,
+        "decode512": 15.76,
+        "prefill4k": 311.92,
+        "decode4k": 15.23,
+        "prefill16k": 291.48,
+        "decode16k": 14.81,
+        "prefill32k": 260.52,
+        "decode32k": 14.78,
+        "prefill64k": 217.01,
+        "decode64k": 14.84,
+        "peak1gpuMiB": 12051,
+        "agent": "2/2",
+        "dual": {
+          "prefill512": 351.48,
+          "decode512": 22.37
+        }
+      },
+      {
+        "id": "ptq",
+        "name": "Bonsai 2.5 PTQ1_0",
+        "sizeGiB": 5.58,
+        "runtime": "PrismML llama.cpp b12232",
+        "prefill512": 304.38,
+        "decode512": 29.46,
+        "prefill4k": 280.27,
+        "decode4k": 29.24,
+        "prefill16k": 271.04,
+        "decode16k": 28.27,
+        "prefill32k": 250.27,
+        "decode32k": 28.18,
+        "prefill64k": 219.36,
+        "decode64k": 28.16,
+        "peak1gpuMiB": 10525,
+        "agent": "2/2",
+        "dual": {
+          "prefill512": 305.07,
+          "decode512": 34.46
+        }
+      }
+    ],
+    "dual": [
+      {
+        "id": "q2",
+        "name": "Bonsai 2.5 Q2_0",
+        "prefill512": 351.48,
+        "decode512": 22.37
+      },
+      {
+        "id": "ptq",
+        "name": "Bonsai 2.5 PTQ1_0",
+        "prefill512": 305.07,
+        "decode512": 34.46
+      }
+    ],
+    "context": [
+      {
+        "model": "Bonsai 2.5 Q2_0",
+        "cards": "1 T4",
+        "context": "102,400",
+        "vram": "13.7 GB total",
+        "result": "loaded and answered"
+      },
+      {
+        "model": "Bonsai 2.5 PTQ1_0",
+        "cards": "1 T4",
+        "context": "102,400",
+        "vram": "12.2 GB total",
+        "result": "loaded and answered"
+      },
+      {
+        "model": "Bonsai 2.5 Q2_0",
+        "cards": "2 T4s",
+        "context": "262,144",
+        "vram": "25.8 GB total",
+        "result": "loaded and answered"
+      },
+      {
+        "model": "Bonsai 2.5 PTQ1_0",
+        "cards": "2 T4s",
+        "context": "262,144",
+        "vram": "24.3 GB total",
+        "result": "loaded and answered"
+      }
+    ],
+    "agent": [
+      {
+        "model": "Bonsai 2.5 Q2_0",
+        "pass": "2/2"
+      },
+      {
+        "model": "Bonsai 2.5 PTQ1_0",
+        "pass": "2/2"
       }
     ]
   }

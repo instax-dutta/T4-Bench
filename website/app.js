@@ -310,7 +310,7 @@
       value: m.prefillTokS || 0,
       display: m.prefillTokS === null || m.prefillTokS === undefined ? "n/a" : num(m.prefillTokS) + " tok/s",
       color: /2x/i.test(m.gpus) ? "var(--ink-2)" : "var(--accent)"
-    })), { max: 1450, unit: "tok/s", label: "Prompt speed by chat model" });
+    })), { max: 5000, floor: 50, log: true, axis: ["50", "500", "5,000"], unit: "tok/s", label: "Prompt speed by chat model, log scale" });
 
     $("#chat-insight").textContent =
       "LFM2.5-8B-A1B is the fastest model for a single card at " + num(topChat.decodeTokS) +
@@ -370,18 +370,37 @@
       : "";
 
     sparkMatrix("#spark-matrix");
+    const b = D.bonsai25;
     barChart("#ternary-bars", [
-      { label: "One T4", sub: "PQ2_0", value: D.ternary.singleT4[0].tg128, display: num(D.ternary.singleT4[0].tg128, 1) + " tok/s", color: "var(--accent)" },
-      { label: "Two T4s", sub: "split across cards", value: D.ternary.dualT4[0].tg128, display: num(D.ternary.dualT4[0].tg128, 1) + " tok/s", color: "var(--good)" }
-    ], { max: 26, unit: "tok/s", label: "Ternary 27B one card versus two cards" });
+      { label: "Bonsai 2.5 PTQ1_0", sub: "two T4s", value: b.dual[1].decode512, display: num(b.dual[1].decode512, 1) + " tok/s", color: "var(--good)" },
+      { label: "Bonsai 2.5 PTQ1_0", sub: "one T4", value: b.files[1].decode512, display: num(b.files[1].decode512, 1) + " tok/s", color: "var(--accent)" },
+      { label: "Bonsai 2.5 Q2_0", sub: "two T4s", value: b.dual[0].decode512, display: num(b.dual[0].decode512, 1) + " tok/s", color: "var(--ink-2)" },
+      { label: "Bonsai 2.5 Q2_0", sub: "one T4", value: b.files[0].decode512, display: num(b.files[0].decode512, 1) + " tok/s", color: "var(--ink-2)" },
+      { label: "Bonsai 2 (old)", sub: "one T4", value: D.ternary.singleT4[0].tg128, display: num(D.ternary.singleT4[0].tg128, 1) + " tok/s", color: "var(--muted)" }
+    ], { max: 36, unit: "tok/s", label: "Bonsai 2.5 one card versus two cards" });
 
     table("#spark-inference-table",
       ["Metric", "Spark 1.7B", "Spark 4B"],
       D.spark.inference.map(r => [clean(r.metric), clean(r.small), clean(r.large)]));
 
+    const oldCtx = D.ternary.context.map(r => ({
+      model: "Bonsai 2 (old)",
+      cards: /split/.test(r.vram) ? "2 T4s" : "1 T4",
+      context: r.context,
+      vram: clean(r.vram),
+      result: clean(r.notes)
+    }));
     table("#ternary-context-table",
-      ["Context", "VRAM", "What it means"],
-      D.ternary.context.map(r => [r.context, clean(r.vram), clean(r.notes)]));
+      ["Model", "Cards", "Context", "VRAM", "Result"],
+      oldCtx.concat(b.context.map(r => [r.model, r.cards, r.context, r.vram, r.result]))
+        .map(r => Array.isArray(r) ? r : [r.model, r.cards, r.context, r.vram, r.result]));
+
+    table("#bonsai25-table",
+      ["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM", "Agent"],
+      b.files.map(f => [f.name, f.runtime,
+        num(f.decode512, 2), num(f.decode4k, 2), num(f.decode16k, 2),
+        num(f.decode32k, 2), num(f.decode64k, 2),
+        num(f.peak1gpuMiB / 1024, 1) + " GB", f.agent]));
 
     table("#ternary-pack-table",
       ["Cards", "Packing", "Prompt tok/s", "Reply tok/s"],

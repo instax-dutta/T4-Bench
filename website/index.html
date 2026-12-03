@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T4-Bench: What runs on two Tesla T4s</title>
-<meta name="description" content="Measured throughput, memory and tool-use results for open models on a free Kaggle notebook with two Tesla T4 GPUs, including Spark agent comparisons, Ternary 27B long context and Inkling-2-Mini. No videos, no web fonts, no tracking.">
+<meta name="description" content="Measured throughput, memory and tool-use results for open models on a free Kaggle notebook with two Tesla T4 GPUs, including Spark agent comparisons, Ternary Bonsai 2.5 at 29.5 tok/s with 100K on one T4, and Inkling-2-Mini at 38.4 tok/s. No videos, no web fonts, no tracking.">
 <link rel="canonical" href="https://t4b.sdad.pro/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="T4-Bench: What runs on two Tesla T4s">
-<meta property="og:description" content="A measured field guide to open models on two Tesla T4s: chat, Spark agents, Ternary long context, Inkling, images, video and fine-tuning.">
+<meta property="og:description" content="A measured field guide to open models on two Tesla T4s: chat, Spark agents, Ternary Bonsai 2.5, Inkling, images, video and fine-tuning.">
 <meta property="og:url" content="https://t4b.sdad.pro/">
 <meta property="og:image" content="https://t4b.sdad.pro/assets/og-card.jpg">
 <meta property="og:logo" content="https://t4b.sdad.pro/assets/og-logo.webp">
@@ -150,7 +150,7 @@
     </div>
     <div class="split">
       <div class="chart-card">
-        <div class="chart-head"><h3>Prompt speed</h3><span>tokens per second</span></div>
+        <div class="chart-head"><h3>Prompt speed</h3><span>tokens per second, log scale</span></div>
         <p class="chart-intro">Reading a long prompt is a different job from writing the answer. A high prompt number makes a coding agent feel responsive between turns.</p>
         <div id="prompt-bars" class="bar-chart"></div>
       </div>
@@ -212,7 +212,7 @@
         <p class="insight-kicker">The trade</p>
         <p>Spark 4B finishes <strong>3/3</strong>; Spark 1.7B finishes <strong>2/3</strong>. The cost is about 2x the idle VRAM and a real OOM risk in long sessions.</p>
         <ul class="plain-list">
-          <li><strong>Spark 1.7B:</strong> about 4.8 GB under load and ~16 tok/s, but it never wrote a working file for task 3.</li>
+          <li><strong>Spark 1.7B:</strong> about 4.8 GB and 4,476 tok/s prompt, but only ~16 tok/s thinking-on; it never wrote a working file for task 3.</li>
           <li><strong>Spark 4B:</strong> about 10-12 GB under load and ~12 tok/s; it passes task 3 and checks the result.</li>
           <li><strong>Spark 4B caveat:</strong> on task 2 it never ran the test suite itself. The final state was correct, but the verification gap is real.</li>
         </ul>
@@ -228,24 +228,28 @@
     <div class="section-head">
       <span class="section-num">04</span>
       <div>
-        <h2>Ternary 27B: long context on two cards</h2>
-        <p>This is the one model where two T4s clearly help. It splits across cards, and the context ladder shows why 262K is a two-card feature rather than a single-card setting.</p>
+        <h2>Ternary 27B: Bonsai 2.5 on one or two cards</h2>
+        <p>The new Bonsai 2.5 is 5.58-7.15 GB. The Q2_0 file runs on stock llama.cpp; the PTQ1_0 file needs the PrismML fork and is about twice as fast. Both pass the two agent tasks, hold 100K on one card and 262K across two.</p>
       </div>
     </div>
     <div class="split">
       <div class="chart-card">
-        <div class="chart-head"><h3>One card vs two</h3><span>reply speed, tokens per second</span></div>
+        <div class="chart-head"><h3>Reply speed</h3><span>tokens per second, higher is better</span></div>
         <div id="ternary-bars" class="bar-chart"></div>
-        <p class="chart-note">A second T4 raises reply speed from 15.1 to 22.9 tok/s. Inkling cannot do this: its looped architecture has no practical split.</p>
+        <p class="chart-note">PTQ1_0 is the faster file: 29.5 tok/s on one card and 34.5 on two. Q2_0 stays on stock llama.cpp at 15.8 on one card. The old Bonsai 2 is the 15.1 baseline.</p>
       </div>
       <div class="chart-card">
         <div class="chart-head"><h3>Context memory</h3><span>weights plus KV cache</span></div>
         <div class="table-wrap fit"><table id="ternary-context-table"></table></div>
-        <p class="chart-note">At 4K the model fits one card. At 64K it is already a two-card split; the full 262K context needs about 26.2 GB across both cards.</p>
+        <p class="chart-note">The new files reach 100K on one card. Full 262K still needs both cards: 25.8 GB for Q2_0 and 24.3 GB for PTQ1_0.</p>
       </div>
     </div>
     <details class="data-table">
-      <summary>Ternary packing table</summary>
+      <summary>Bonsai 2.5 throughput</summary>
+      <div class="table-wrap fit"><table id="bonsai25-table"></table></div>
+    </details>
+    <details class="data-table">
+      <summary>Old Ternary packing table</summary>
       <div class="table-wrap fit"><table id="ternary-pack-table"></table></div>
     </details>
   </section>

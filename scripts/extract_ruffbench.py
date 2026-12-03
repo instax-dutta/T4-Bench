@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Extract measured T4 benchmark tables from the copied research reports."""
-import json, re
+import csv, json, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -115,6 +115,62 @@ for t in tables(SRC / "Ternary Bonsai 2 27B Benchmark Report.md"):
             bonsai_ctx.append({"context": r["Context"], "vram": r["VRAM total"], "notes": r["Notes"]})
         break
 
+# Bonsai 2.5 and the Spark 1.7B prompt row are captured as raw CSV rows.
+BONSAI25_CSV = ROOT / "benchmarks/llm-and-training/results/bonsai25_results.csv"
+bonsai25 = None
+if BONSAI25_CSV.exists():
+    raw = list(csv.DictReader(open(BONSAI25_CSV, encoding="utf-8")))
+    def nrow(r, key):
+        return num(r.get(key, ""))
+    def file_obj(prefix, name, runtime):
+        single = {}
+        peak = 0
+        for r in raw:
+            if r["engine"] == "llama.cpp" and r["quant"] == prefix and r["gpus"] == "1":
+                single[int(nrow(r, "pp"))] = (nrow(r, "prompt_tok_s"), nrow(r, "decode_tok_s"))
+                peak = max(peak, int(nrow(r, "peak_gpu0_mib") or 0))
+        dual = next((r for r in raw if r["engine"] == "llama.cpp" and r["quant"] == prefix
+                     and r["gpus"] == "2" and r["pp"] == "512"), None)
+        passed = sum(1 for r in raw if r["engine"] == "llama.cpp-agent"
+                     and f"model={prefix}" in r["note"] and "pass=yes" in r["note"])
+        return {
+            "id": prefix.split("-")[-1], "name": name, "sizeGiB": 7.15 if prefix.endswith("q2") else 5.58,
+            "runtime": runtime,
+            "prefill512": single.get(512, (None, None))[0], "decode512": single.get(512, (None, None))[1],
+            "prefill4k": single.get(4096, (None, None))[0], "decode4k": single.get(4096, (None, None))[1],
+            "prefill16k": single.get(16384, (None, None))[0], "decode16k": single.get(16384, (None, None))[1],
+            "prefill32k": single.get(32768, (None, None))[0], "decode32k": single.get(32768, (None, None))[1],
+            "prefill64k": single.get(65536, (None, None))[0], "decode64k": single.get(65536, (None, None))[1],
+            "peak1gpuMiB": peak, "agent": f"{passed}/2",
+            "dual": None if dual is None else {"prefill512": nrow(dual, "prompt_tok_s"), "decode512": nrow(dual, "decode_tok_s")}
+        }
+    q2 = file_obj("bonsai25-q2", "Bonsai 2.5 Q2_0", "stock llama.cpp b12858")
+    ptq = file_obj("bonsai25-ptq", "Bonsai 2.5 PTQ1_0", "PrismML llama.cpp b12232")
+    ctx = []
+    for r in raw:
+        if r["engine"] == "llama.cpp-context":
+            ctx.append({
+                "model": "Bonsai 2.5 Q2_0" if r["quant"] == "bonsai25-q2" else "Bonsai 2.5 PTQ1_0",
+                "cards": "1 T4" if r["gpus"] == "1" else "2 T4s",
+                "context": f"{int(nrow(r, 'ctx')):,}",
+                "vram": f"{int(nrow(r, 'peak_gpu0_mib'))/1024 + (int(nrow(r, 'peak_gpu1_mib'))/1024 if r['gpus'] == '2' else 0):.1f} GB total",
+                "result": r["note"]
+            })
+    bonsai25 = {
+        "files": [q2, ptq],
+        "dual": [{"id": "q2", "name": q2["name"], "prefill512": q2["dual"]["prefill512"], "decode512": q2["dual"]["decode512"]},
+                 {"id": "ptq", "name": ptq["name"], "prefill512": ptq["dual"]["prefill512"], "decode512": ptq["dual"]["decode512"]}],
+        "context": ctx,
+        "agent": [{"model": q2["name"], "pass": q2["agent"]}, {"model": ptq["name"], "pass": ptq["agent"]}]
+    }
+    spark_row = next((r for r in raw if r["engine"] == "llama.cpp" and r["quant"] == "spark-1.7b-q4" and r["pp"] == "512"), None)
+    if spark_row:
+        for m in scoreboard:
+            if m["model"] == "XHToken Spark-X2.5-1.7B":
+                m["prefillTokS"] = nrow(spark_row, "prompt_tok_s")
+                m["prefill4kTokS"] = nrow(next((r for r in raw if r["engine"] == "llama.cpp" and r["quant"] == "spark-1.7b-q4" and r["pp"] == "4096"), spark_row), "prompt_tok_s")
+                m["prefillNote"] = "llama.cpp b12858, Q4_K_M, pp512/pp4096, 3 reps"
+
 data = {
     "sourceFiles": [p.name for p in sorted(SRC.glob("*.md"))],
     "hardware": "2x NVIDIA Tesla T4 15 GB, 31 GB RAM, 4 vCPU, Kaggle",
@@ -125,6 +181,8 @@ data = {
     "spark": {"inference": spark_infer, "tasks": spark_tasks},
     "ternary": {"singleT4": bonsai_single, "dualT4": bonsai_dual, "context": bonsai_ctx},
 }
+if bonsai25:
+    data["bonsai25"] = bonsai25
 OUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
 print("scoreboard", len(scoreboard), "concurrency", len(concurrency), "toolEval", len(tool_eval))

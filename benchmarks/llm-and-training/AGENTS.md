@@ -82,6 +82,8 @@ When the user requests a durable behavior change, record it here or in the relev
 
 - `README.md` - campaign summary and source list
 - `sources/**` - original markdown reports, kept unmodified
+- `results/bonsai25_results.csv` - raw Bonsai 2.5 and Spark prompt rows
+- `results/logs/**` - llama-bench, context and agent logs for that pass
 - `extracted.json` - generated measurements used by the website
 
 No child AGENTS.md: this is a leaf campaign folder.
