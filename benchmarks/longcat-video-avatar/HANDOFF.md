@@ -1,7 +1,7 @@
-# Handoff — LongCat-Video-Avatar-1.6 benchmark on GPU VM
+# Handoff: LongCat-Video-Avatar-1.6 benchmark on GPU VM
 
 ## Status
-**PENDING — ongoing work, resume later.** Updated 2026-11-21 after a full prep
+**PENDING - ongoing work, resume later.** Updated 2026-11-21 after a full prep
 session on a fresh VM. The run is blocked by VM storage, not by the model:
 the writable overlay hit its ~96 GB quota mid-download and flipped read-only
 (same failure mode as the old LTX-13B attempt), so a fresh VM session is

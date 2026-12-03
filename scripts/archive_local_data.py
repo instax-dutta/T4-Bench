@@ -29,7 +29,7 @@ VIDEO_EXT = {".mp4", ".webm"}
 ARCHIVE = MEDIA_ROOT / "benchmark-media.tar.gz"
 PART_SIZE = 80 * 1024 * 1024
 MANIFEST = MEDIA_ROOT / "MANIFEST.json"
-INVENTORY = ROOT / "DATA-INVENTORY.md"
+INVENTORY = MEDIA_ROOT / "README.md"
 
 
 def sha256_bytes(data: bytes) -> str:

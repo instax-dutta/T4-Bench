@@ -39,7 +39,7 @@ measured result exists yet.
     1 Hz nvidia-smi sampling, ffprobe validation)
   - `vmssh` - multiplexed SSH helper (one ControlMaster connection) so the
     tunnel and notebook are not stressed
-- Root `handoff.md` - the session record and resume playbook
+- `HANDOFF.md` - the session record and resume playbook
 
 ## Local Contracts
 
@@ -56,7 +56,7 @@ measured result exists yet.
 
 ## Work Guidance
 
-- Resume playbook: root `handoff.md` sections "VM access", "Code audit
+- Resume playbook: `HANDOFF.md` sections "VM access", "Code audit
   findings", "What to do next". Run `prepare.sh phase0` first; only continue
   to phase1/phase2 and the sweep if the INT8 DiT fits one T4.
 - The four T4 patches (bf16 to fp16, whisper fp16, text encoder on CPU,

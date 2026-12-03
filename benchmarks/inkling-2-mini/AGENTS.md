@@ -57,7 +57,6 @@ a weight scale. Candidate analysis: `docs/QUANT-INVENTORY.md`; raw rows:
 - `tooling/sweep_ora.sh` - Ora follow-up orchestrator using llama.cpp b12858 CUDA 12.8 prebuilt on one T4
 - `tooling/sweep_quant_pass.sh` - ten-file stock-GGUF pass: download, bench, agent loop, delete
 - `docs/QUANT-INVENTORY.md` - T4-safe quant families, exclusions, pass-1 shortlist and protocol
-- Root `handoff.md` links: none for this project
 
 ## Local Contracts
 

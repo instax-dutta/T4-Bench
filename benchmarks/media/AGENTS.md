@@ -4,6 +4,7 @@ Preserve generated benchmark images and videos in one deduplicated, compressed a
 ## Ownership
 - `benchmark-media.tar.gz.000`, `benchmark-media.tar.gz.001` - gzip tar split below GitHub's 100 MiB file limit; 112 logical media paths and 63 unique payloads (hardlink deduplication)
 - `MANIFEST.json` - archive hash plus per-file hashes, sizes, dimensions and decoded RGBA SHA-256
+- `README.md` - generated archive summary and extraction commands
 - `extract.py` - archive verifier and extractor
 
 ## Local Contracts

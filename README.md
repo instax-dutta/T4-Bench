@@ -44,10 +44,9 @@ benchmarks/
 website/               static site, workbench, canonical index, failure registry, GEO assets
 scripts/               extraction and verification tools
 docs/                  cross-project index
-GEO-AUDIT-REPORT.md    generative-engine-optimization audit
 ```
 
-Each benchmark folder keeps its authoritative CSV/JSON tables, reports and archived server logs. Generated media lives in `benchmarks/media/benchmark-media.tar.gz.*`: two parts totaling 116 MiB, with 112 logical files deduplicated to 63 unique payloads and lossless WebP stills preserving original decoded pixels. Extract only when needed with `python3 benchmarks/media/extract.py`. See `DATA-INVENTORY.md` and `benchmarks/media/MANIFEST.json`.
+Each benchmark folder keeps its authoritative CSV/JSON tables, reports and archived server logs. Generated media lives in `benchmarks/media/benchmark-media.tar.gz.*`: two parts totaling 116 MiB, with 112 logical files deduplicated to 63 unique payloads and lossless WebP stills preserving original decoded pixels. Extract only when needed with `python3 benchmarks/media/extract.py`. See `benchmarks/media/README.md` and `benchmarks/media/MANIFEST.json`.
 
 ## Run the site locally
 
@@ -82,7 +81,7 @@ The site is designed to be readable by people and AI agents:
 - `sitemap.xml`: site map
 - JSON-LD `Dataset` and `FAQPage` structured data on the homepage and data page
 
-See `GEO-AUDIT-REPORT.md` for the baseline audit and the fixes applied.
+`website/scripts/build_geo_assets.py` regenerates the three static assets from the same data.
 
 ## Limitations
 
