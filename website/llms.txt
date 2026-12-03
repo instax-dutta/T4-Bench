@@ -15,6 +15,8 @@
 - Fastest warm video clip: LTX-Video 2B, 4-step at 27.6 s per 49-frame clip, 10.8 GB VRAM.
 - Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
 - Leanest fine-tuning result: Unsloth NF4 at 7.1 GB peak versus 14.9 GB for stock transformers.
+- Workload finder: https://t4b.sdad.pro/#find ranks only measured configurations by task, card count, context and priority. It returns "no measured match" rather than an estimate.
+- Measured failures on this box: vLLM Inkling needs SM80+, Ollama cannot load inkling2_loop, Inkling 4-bit files have no cross-GPU split, MiniMax-H3 with the 32B text encoder runs out of host RAM, LTX-13B hit the storage quota, and two LTX processes exhausted host RAM.
 
 ## Chat and coding models
 
@@ -119,6 +121,8 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 ## Links
 
 - Site: https://t4b.sdad.pro/
+- Workload finder: https://t4b.sdad.pro/#find
+- Failures and limits: https://t4b.sdad.pro/#avoid
 - Chat: https://t4b.sdad.pro/#chat
 - Spark: https://t4b.sdad.pro/#agents
 - Ternary 27B: https://t4b.sdad.pro/#ternary

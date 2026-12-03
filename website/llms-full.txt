@@ -212,3 +212,66 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 |---|---|---|---|---|
 | 1 | Unsloth | works | 6.9 GB peak, loss 0.829, 8.65 s per step | the 8B QLoRA fine-tune; the soup variant lands at the same 6.9 GB, loss 0.8044 |
 | 2 | transformers Trainer | limited | 14.5 GB peak, loss 0.8058 | 2.1x Unsloth's memory; runs out of memory at 14.5 GB when the import path is blocked |
+
+## Measured configurations (canonical index)
+| ID | Name | Tasks | Cards | Status | Protocol | Key result |
+|---|---|---|---|---|---|---|
+| lfm25-8b-a1b | LiquidAI LFM2.5-8B-A1B | chat, coding | 1 | measured_pass | warm | 119.0 tok/s |
+| spark-1.7b | XHToken Spark-X2.5-1.7B | chat, agent | 1 | measured_pass | warm | 100.0 tok/s |
+| spark-4b | XHToken Spark-X2.5-4B | chat, agent, coding | 1 | measured_pass | warm | 54.0 tok/s |
+| qwen3-coder-30b-a3b | Qwen3-Coder-30B-A3B | chat, coding | 2 | measured_pass | warm | 71.0 tok/s |
+| gemma-4-12b-it | google Gemma 4 12B IT | chat | 1 | measured_pass | warm | 21.0 tok/s |
+| qwen38-27b | Qwen3.8-27B | chat | 2 | measured_pass | warm | 13.0 tok/s |
+| inkling-drofn-32k | Inkling-2-Mini drofn 8GB-32K | chat, coding, agent | 1 | measured_pass | warm | 38.39 tok/s |
+| inkling-ora-2.4bpw | Inkling-2-Mini Ora 2.4bpw | chat, coding, agent | 1 | measured_pass | warm | 35.33 tok/s |
+| inkling-ista-q2kxl | Inkling-2-Mini ISTA GSQ-RCO Q2_K_XL | chat, coding, agent | 1 | measured_pass | warm | 35.12 tok/s |
+| inkling-bonsai-mobile | Inkling-2-Mini Bonsai QAT v2 Mobile | chat, coding, agent | 1 | measured_pass | warm | 34.0 tok/s |
+| inkling-ora-2.6bpw | Inkling-2-Mini Ora 2.6bpw | chat, coding, agent | 1 | measured_pass | warm | 33.95 tok/s |
+| inkling-pocket-96x | Inkling-2-Mini Pocket 96x | chat, coding, agent | 1 | measured_pass | warm | 33.86 tok/s |
+| inkling-unsloth-iq2xxs | Inkling-2-Mini Unsloth UD-IQ2_XXS | chat, coding, agent | 1 | measured_pass | warm | 33.65 tok/s |
+| inkling-ista-iq3s | Inkling-2-Mini ISTA GSQ-RCO IQ3_S | chat, coding, agent | 1 | measured_pass | warm | 32.04 tok/s |
+| inkling-tensward-r2d | Inkling-2-Mini Tensward R2D 2-bit | chat, coding, agent | 1 | measured_pass | warm | 31.9 tok/s |
+| bonsai25-q2-1gpu | Bonsai 2.5 Q2_0 | chat, coding, agent, long-context | 1 | measured_pass | warm | 15.76 tok/s |
+| bonsai25-q2-2gpu | Bonsai 2.5 Q2_0 on two cards | chat, long-context | 2 | measured_pass | warm | 22.37 tok/s |
+| bonsai25-ptq-1gpu | Bonsai 2.5 PTQ1_0 | chat, coding, agent, long-context | 1 | measured_pass | warm | 29.46 tok/s |
+| bonsai25-ptq-2gpu | Bonsai 2.5 PTQ1_0 on two cards | chat, long-context | 2 | measured_pass | warm | 34.46 tok/s |
+| bonsai25-ptq-mtp-off | Bonsai 2.5 PTQ1_0 MTP off | chat, coding, agent | 1 | measured_pass | warm | 31.34 tok/s |
+| bonsai25-ptq-mtp | Bonsai 2.5 PTQ1_0 MTP on | chat, coding, agent | 1 | measured_pass | warm | 52.92 tok/s |
+| bonsai25-q2-mtp | Bonsai 2.5 Q2_0 MTP on | chat, coding, agent | 1 | measured_pass | warm | 27.74 tok/s |
+| bonsai25-ptq-vision | Bonsai 2.5 PTQ1_0 + Q8 mmproj | vision, chat | 1 | measured_pass | warm | 28.257446647856163 tok/s |
+| bonsai25-q2-vision | Bonsai 2.5 Q2_0 + Q8 mmproj | vision, chat | 1 | measured_pass | warm | 14.169721674145647 tok/s |
+| bonsai2-pq2_0 | Bonsai 2 27B PQ2_0 (old) | chat | 1 | measured_pass | warm | 15.1 tok/s |
+| bonsai2-ptq1_0 | Bonsai 2 27B PTQ1_0 (old) | chat | 1 | measured_pass | warm | 15.4 tok/s |
+| image-flux2-klein-4b | FLUX.2 klein 4B | image | 2 | measured_pass | warm batch | 374 img/h |
+| image-qwen-image-2.1-viggle-4step | Qwen-Image 2.1 Viggle 4-step | image | 2 | measured_pass | warm batch | 150 img/h |
+| image-z-image-turbo | Z-Image-Turbo | image | 2 | measured_pass | warm batch | 147 img/h |
+| image-sdxl | SDXL 1.0 | image | 2 | measured_pass | warm batch | 107 img/h |
+| video-cog_s50_f49 | CogVideoX-2B | video | 1 | measured_pass | warm | 1053.0 s/clip |
+| video-ltx2b_s8_f121 | LTX-Video 2B | video | 1 | measured_pass | warm | 131.4 s/clip |
+| video-ltx_multi3 | LTX-Video 2B warm | video | 1 | measured_pass | warm | 49.2 s/clip |
+| video-ltx_multi3_s4_f49 | LTX-Video 2B, 4-step | video | 1 | measured_pass | warm | 27.6 s/clip |
+| h3-q3-k-m | MiniMax-H3-Image Q3_K_M | image | 1 | measured_pass | cold | 100.5 s/image |
+| h3-q5-k-m | MiniMax-H3-Image Q5_K_M | image | 1 | measured_pass | cold | 126.9 s/image |
+| h3-ud-q4-k-xl | MiniMax-H3-Image UD-Q4_K_XL | image | 1 | measured_pass | cold | 175.5 s/image |
+| ft-unsloth-native | 8B QLoRA: unsloth_native | finetuning | 1 | measured_pass | cold | 7111.0 MiB peak |
+| ft-soup-backend-unsloth | 8B QLoRA: soup backend: unsloth | finetuning | 1 | measured_pass | cold | 7109.0 MiB peak |
+| ft-soup-backend-transformers-unsloth-installed | 8B QLoRA: soup backend: transformers (unsloth installed) | finetuning | 1 | measured_pass | cold | 14867.0 MiB peak |
+| ft-soup-backend-transformers-unsloth-blocked | 8B QLoRA: soup backend: transformers (unsloth blocked) | finetuning | 1 | measured_pass | cold | 14817.0 MiB peak |
+
+## Failures and abandoned runs
+| Model | Engine | Stage | Status | Cause | Retry? |
+|---|---|---|---|---|---|
+| Inkling-2-Mini | vLLM | model validation | measured_failure | Inkling support is vLLM nightly and needs SM80+; the T4 is SM75. | Do not retry on a T4. Use llama.cpp instead. |
+| Inkling-2-Mini | Ollama | model load | measured_failure | Ollama's bundled runner does not know the 'inkling2_loop' architecture. | Do not retry until Ollama ships the architecture. |
+| Inkling-2-Mini | SGLang | install | measured_failure | No wheel for Python 3.13 and CUDA 13 on this VM. | Not worth pinning an older Python just for this test. |
+| Inkling-2-Mini AP-IQ2_XXS | llama.cpp b12858 | model load | measured_failure | The file holds NVFP4 expert tensors with no weight scale; 'blk.5.ffn_down_exps.scale' is missing. | Pick a different quant; this file does not load. |
+| Inkling-2-Mini 4-8 bit files | llama.cpp | model split | measured_failure | The architecture has no cross-GPU split: -sm tensor is missing, -sm row is unsupported. | Do not plan a two-card Inkling run. A GPU+CPU hybrid falls to 1.9-2.4 tok/s. |
+| Inkling-2-Mini AD-IQ3_S + vision | llama.cpp | image encode | measured_failure | Out of memory during image encode at 14.5 GB on one card. | Use AD-IQ2_M plus the projector instead. |
+| Inkling-2-Mini UD-Q4_K_XL hybrid + vision | llama.cpp | context creation | measured_failure | Context creation runs out of memory because the file is split to CPU. | Not viable with the hybrid fallback. |
+| MiniMax-H3-Image with Qwen3-VL-32B encoder | stable-diffusion.cpp | tensor load | measured_failure | Host-RAM OOM (SIGKILL): 18.2 GB encoder plus 13.6 GB DiT exceeds 31 GiB. | Use the 4B text encoder; the 32B encoder cannot fit this box. |
+| LTX-Video 13B distilled NF4 | diffusers | download | abandoned | The writable layer hit its quota after 57 GB of a 93 GB download. | Needs a session with a larger writable disk before it can be measured. |
+| Two LTX-Video 2B processes, one per card | diffusers | run | measured_failure | Each process needs about 20 GB of host RAM; two copies exceed 31 GiB. | Run one process. The second card does not help without model sharding. |
+| 8B QLoRA via transformers with Unsloth blocked | transformers Trainer | training step | measured_failure | Peak memory reached 14.8 GB and the run was killed. | Use the Unsloth path, which peaks at 7.1 GB. |
+| Kromoss MOSS-Image 5B | ComfyUI / diffusers | download | planned | The sweep was aborted during the first weight download; no result row exists. | Planned, not measured. Do not treat it as a result. |
+| LongCat-Video-Avatar 1.6 | n/a | download | abandoned | The writable overlay (~96 GB) is smaller than the ~112 GB both-repo download. | Needs a larger disk before any generation can be measured. |
+| MiniMax-H3 in ComfyUI | ComfyUI | workflow setup | abandoned | Needs a GGUF-aware workflow and a nonstandard encoder; no run completed. | Use stable-diffusion.cpp for H3 instead. |

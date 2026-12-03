@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T4-Bench: What runs on two Tesla T4s</title>
-<meta name="description" content="Measured throughput, memory and tool-use results for open models on a free Kaggle notebook with two Tesla T4 GPUs, including Spark agent comparisons, Ternary Bonsai 2.5 at 29.5 tok/s with 100K on one T4, and Inkling-2-Mini at 38.4 tok/s. No videos, no web fonts, no tracking.">
+<meta name="description" content="A measured workload finder and benchmark log for a free Kaggle notebook with two Tesla T4 GPUs: which model to run, what it costs in memory, and which setups fail. Covers chat, agents, long context, images, video and fine-tuning. No videos, web fonts or tracking.">
 <link rel="canonical" href="https://t4b.sdad.pro/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="T4-Bench: What runs on two Tesla T4s">
-<meta property="og:description" content="A measured field guide to open models on two Tesla T4s: chat, Spark agents, Ternary Bonsai 2.5, Inkling, images, video and fine-tuning.">
+<meta property="og:description" content="Find what to run on two Tesla T4s: measured chat, agent, long-context, image, video and fine-tuning results, plus the failures to avoid.">
 <meta property="og:url" content="https://t4b.sdad.pro/">
 <meta property="og:image" content="https://t4b.sdad.pro/assets/og-card.jpg">
 <meta property="og:logo" content="https://t4b.sdad.pro/assets/og-logo.webp">
@@ -77,6 +77,11 @@
     },
     {
       "@type": "Question",
+      "name": "What should I run on Kaggle's two T4 GPUs?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Use the workload finder at https://t4b.sdad.pro/#find. For chat, LFM2.5-8B-A1B reached 119 tok/s. For agent tasks, Spark 4B passed 3 of 3. For long context, Bonsai 2.5 PTQ1_0 holds 100K on one T4 and 262K on two. For images, FLUX.2 klein 4B reached 374 images/hour. For video, LTX-Video 2B produced a warm 49-frame clip in 27.6 seconds."}
+    },
+    {
+      "@type": "Question",
       "name": "Where can I see all the numbers?",
       "acceptedAnswer": {"@type": "Answer", "text": "The complete tables are at https://t4b.sdad.pro/benchmarks.html and https://t4b.sdad.pro/llms-full.txt."}
     }
@@ -90,6 +95,7 @@
   <div class="wrap header-inner">
     <a class="brand" href="#top" aria-label="T4-Bench home">T4<span>/</span>BENCH</a>
     <nav class="site-nav" aria-label="Benchmark sections">
+      <a href="#find">Find</a>
       <a href="#chat">Chat</a>
       <a href="#inkling">Inkling</a>
       <a href="#agents">Agents</a>
@@ -97,11 +103,13 @@
       <a href="#media">Media</a>
       <a href="#memory">Memory</a>
       <a href="#engines">Engines</a>
+      <a href="#avoid">Avoid</a>
       <a href="#method">Method</a>
     </nav>
     <details class="mobile-nav">
       <summary>Sections</summary>
       <div class="mobile-menu">
+        <a href="#find">Find</a>
         <a href="#chat">Chat</a>
         <a href="#inkling">Inkling</a>
         <a href="#agents">Agents</a>
@@ -109,6 +117,7 @@
         <a href="#media">Media</a>
         <a href="#memory">Memory</a>
         <a href="#engines">Engines</a>
+        <a href="#avoid">Avoid</a>
         <a href="#method">Method</a>
         <a href="benchmarks.html">All data</a>
       </div>
@@ -124,8 +133,8 @@
       <h1>What runs on two T4s, <span class="accent">without the guesswork.</span></h1>
       <p class="lede">Real speed, memory and tool-use results for open models on the same 31 GB box. The short version: small models win, one card is usually enough, and 32K context is possible if you pick the right file.</p>
       <div class="hero-actions">
-        <a class="button" href="#chat">Explore the results</a>
-        <a class="quiet-link" href="#method">How we measured</a>
+        <a class="button" href="#find">Find your workload</a>
+        <a class="quiet-link" href="#chat">Explore the results</a>
       </div>
       <dl class="hero-stats" id="hero-stats"></dl>
     </div>
@@ -136,9 +145,50 @@
     </div>
   </section>
 
-  <section class="section wrap" id="chat">
+  <section class="section wrap" id="find">
     <div class="section-head">
       <span class="section-num">01</span>
+      <div>
+        <h2>Find what to run</h2>
+        <p>Pick a job, a card budget and a priority. Every answer is one measured configuration from this repository, with its source link. If nothing measured fits, the finder says so instead of guessing.</p>
+      </div>
+    </div>
+    <div class="finder">
+      <div class="finder-controls" role="group" aria-label="Workload filters">
+        <label>Task
+          <select id="find-task"></select>
+        </label>
+        <label>Cards
+          <select id="find-gpus">
+            <option value="">Either</option>
+            <option value="1">One T4</option>
+            <option value="2">Both T4s</option>
+          </select>
+        </label>
+        <label>Context
+          <select id="find-ctx">
+            <option value="">Any tested</option>
+            <option value="32768">32K or more</option>
+            <option value="102400">100K or more</option>
+          </select>
+        </label>
+        <label>Priority
+          <select id="find-priority">
+            <option value="speed">Speed</option>
+            <option value="balanced">Balanced</option>
+            <option value="memory">Memory</option>
+            <option value="quality">Task quality</option>
+          </select>
+        </label>
+      </div>
+      <div id="find-result" class="find-result" aria-live="polite"></div>
+    </div>
+    <p class="chart-note" id="find-note"></p>
+  </section>
+
+  <section class="section wrap" id="chat">
+    <div class="section-head">
+      <span class="section-num">02</span>
       <div>
         <h2>Chat and coding models</h2>
         <p>Speed after the model is loaded. <strong>Reply speed</strong> is newly written tokens per second; <strong>prompt speed</strong> is how fast the model reads your input.</p>
@@ -172,7 +222,7 @@
 
   <section class="section wrap" id="inkling">
     <div class="section-head">
-      <span class="section-num">02</span>
+      <span class="section-num">03</span>
       <div>
         <h2>Inkling-2-Mini on one card</h2>
         <p>A 26B looped mixture-of-experts model with a 1M-token context window. The practical question is not whether it fits, but which file gives the best speed and context before it hits the 15 GB card limit.</p>
@@ -197,7 +247,7 @@
 
   <section class="section wrap" id="agents">
     <div class="section-head">
-      <span class="section-num">03</span>
+      <span class="section-num">04</span>
       <div>
         <h2>Spark 1.7B vs 4B: the small-agent trade-off</h2>
         <p>Both fit one T4. The 4B model passes all three tasks; the 1.7B is faster and lighter but fails the from-scratch LRU task. This is the clearest example of a small model buying reliability with memory.</p>
@@ -226,7 +276,7 @@
 
   <section class="section wrap" id="ternary">
     <div class="section-head">
-      <span class="section-num">04</span>
+      <span class="section-num">05</span>
       <div>
         <h2>Ternary 27B: Bonsai 2.5 on one or two cards</h2>
         <p>The new Bonsai 2.5 is 5.58-7.15 GB. The Q2_0 file runs on stock llama.cpp; the PTQ1_0 file needs the PrismML fork and is about twice as fast. Both pass the short and long coding tasks, hold 100K on one card and 262K across two.</p>
@@ -268,7 +318,7 @@
 
   <section class="section wrap" id="media">
     <div class="section-head">
-      <span class="section-num">05</span>
+      <span class="section-num">06</span>
       <div>
         <h2>Images and video</h2>
         <p>Two different jobs. Images are measured as finished pictures per hour; video is measured as seconds per clip, so lower is better.</p>
@@ -295,7 +345,7 @@
 
   <section class="section wrap" id="memory">
     <div class="section-head">
-      <span class="section-num">06</span>
+      <span class="section-num">07</span>
       <div>
         <h2>The memory limit</h2>
         <p>Every result here is bounded by 15 GB per card. Fine-tuning an 8B model and running a 126 GB image model are two different ways to hit that wall.</p>
@@ -322,7 +372,7 @@
 
   <section class="section wrap" id="engines">
     <div class="section-head">
-      <span class="section-num">07</span>
+      <span class="section-num">08</span>
       <div>
         <h2>The engines</h2>
         <p>What actually ran on this box, and what failed before it could run. This is a compatibility list, not a general ranking.</p>
@@ -337,9 +387,21 @@
     <p class="chart-note">Pick a llama.cpp build that matches your driver: the CUDA 12.8 prebuilt works on a CUDA 13.0 driver; the 13.5 build does not. Build stable-diffusion.cpp with the architecture pinned to sm_75.</p>
   </section>
 
+  <section class="section wrap" id="avoid">
+    <div class="section-head">
+      <span class="section-num">09</span>
+      <div>
+        <h2>What to avoid</h2>
+        <p>Measured failures, abandoned runs and hard compatibility walls. Each row names the stage that broke and whether retrying the same setup is worth the GPU time.</p>
+      </div>
+    </div>
+    <div class="table-wrap"><table id="failure-table" class="status-table failure-table"></table></div>
+    <p class="chart-note">A failure here is a result about this box and this runtime, not a verdict on the model. Abandoned and planned runs are labelled as such and are never presented as benchmarks.</p>
+  </section>
+
   <section class="section wrap" id="method">
     <div class="section-head">
-      <span class="section-num">08</span>
+      <span class="section-num">10</span>
       <div>
         <h2>How to read this</h2>
         <p>Every number comes from a saved run on the same machine. The charts are summaries; the tables are the record.</p>

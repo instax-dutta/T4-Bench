@@ -1,7 +1,8 @@
 # Benchmark Atlas website
 
-A static, dependency-free site that visualises the benchmark campaigns on
-the Kaggle 2x T4 machine.
+A static, dependency-free decision aid and benchmark log for the Kaggle 2x T4
+machine. A workload finder ranks only measured configurations; charts and
+tables hold the evidence.
 
 ## Open it
 Open `index.html` directly, or serve the folder with any static server:
@@ -13,11 +14,12 @@ then visit `http://127.0.0.1:8000/`.
 ## Stack
 - HTML + CSS + vanilla JavaScript. No framework, no web fonts, no chart
   library, no runtime build step.
-- One generated `data.js` (~24 KB) read from the archived CSV/JSON files.
+- One generated `data.js` (~80 KB) read from the archived CSV/JSON files. It
+  embeds `benchmark-index.json`, the canonical record set behind the finder.
 - Charts are DOM bars and inline SVG. There are no video files, posters,
   autoplay elements or animation runtimes.
-- Page payload is about 87 KB of HTML, CSS, JS and data before images. The
-  social card and logo are the only image assets.
+- Page payload is about 151 KB of HTML, CSS, JS and data before images, or
+  roughly 30 KB compressed. The social card and logo are the only images.
 
 ## Data pipeline
 ```
@@ -36,8 +38,12 @@ reads:
 - `../benchmarks/inkling-2-mini/results/inkling_results.csv`
 - `../benchmarks/inkling-2-mini/results/ora_results.csv`
 
-`build_data.py` writes `data.js`; `build_geo_assets.py` writes the crawler
-assets from that data so the model sections and numbers do not drift.
+`build_data.py` writes `data.js` and `benchmark-index.json` from the same
+rows. The index carries one record per measured configuration with an
+evidence state, protocol, provenance and recommendation tier. Failures and
+abandoned runs are records too, never successes. `build_geo_assets.py`
+writes the crawler assets from that data so the model sections, the finder
+and the numbers cannot drift.
 
 ## Charts
 - Horizontal bars: reply speed, prompt speed, image throughput, training
@@ -47,6 +53,10 @@ assets from that data so the model sections and numbers do not drift.
 - Log-scale bars: video seconds per clip, because the range is 27.6 s to
   1053 s.
 - Task matrix: pass/fail across the three Spark agent tasks.
+- Workload finder: task, card count, context and priority filters over the
+  canonical index. It returns an explicit no-match state instead of guessing.
+- Failure registry: measured failures and abandoned runs with stage, cause
+  and whether a retry is worth the GPU time.
 - Every chart has a title, units, a direction cue, an accessible label and
   an equivalent `<details>` table.
 

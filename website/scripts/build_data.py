@@ -245,6 +245,309 @@ EXTRA["llmScoreboard"].append({
     "gpus": "1x T4",
 })
 
+# --- canonical benchmark index ---------------------------------------------
+# One record per measured configuration. Every field here comes from the same
+# rows used by the charts; missing measurements stay None, never estimated.
+LLM_SRC = "benchmarks/llm-and-training/sources/2x Tesla T4 Kaggle Benchmarks.md"
+SPARK_SRC = "benchmarks/llm-and-training/sources/Spark X2.5 Agentic Benchmark Report.md"
+BONSAI_SRC = "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md"
+INK_SRC = "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md"
+IMG_SRC = "benchmarks/image-models/docs/BENCHMARK-RESULTS.md"
+VID_SRC = "benchmarks/video-generation/docs/BENCHMARK-RESULTS.md"
+H3_SRC = "benchmarks/minimax-h3-image/docs/BENCHMARK-RESULTS.md"
+FT_SRC = "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md"
+
+
+def rec(rid, name, category, tasks, status="measured_pass", gpus=1,
+        allocation="single", protocol="warm", size_gib=None, quant=None,
+        context=None, engine=None, version=None, measurements=None,
+        source=None, dataset=None, tier="viable", reason="", caveats=None,
+        limitations=None):
+    return {
+        "id": rid,
+        "name": name,
+        "category": category,
+        "tasks": tasks,
+        "status": status,
+        "gpus": gpus,
+        "allocation": allocation,
+        "protocol": protocol,
+        "model": {"sizeGiB": size_gib, "quant": quant, "context": context},
+        "runtime": {"engine": engine, "version": version},
+        "measurements": measurements or {},
+        "evidence": {"source": source, "dataset": dataset},
+        "recommendation": {"tier": tier, "reason": reason,
+                           "caveats": caveats or []},
+        "limitations": limitations or [],
+    }
+
+
+records = []
+
+# Chat leaderboard: one record per measured model, skipping the Inkling row
+# that is rebuilt in full below from its own quantisation table.
+CHAT_META = {
+    "LiquidAI LFM2.5-8B-A1B": dict(
+        rid="lfm25-8b-a1b", tasks=["chat", "coding"], tier="recommended",
+        reason="Fastest measured reply speed on one card.",
+        caveats=["Warm server measurement; no tool-use or agent run in this sweep."]),
+    "XHToken Spark-X2.5-1.7B": dict(
+        rid="spark-1.7b", tasks=["chat", "agent"], tier="viable", agent=(2, 3),
+        reason="Fast and light, and it passes 2 of 3 agent tasks.",
+        caveats=["Failed the from-scratch LRU task on one card."]),
+    "XHToken Spark-X2.5-4B": dict(
+        rid="spark-4b", tasks=["chat", "agent", "coding"], tier="recommended", agent=(3, 3),
+        reason="Only measured model that passes 3 of 3 agent tasks on one card.",
+        caveats=["Uses 10-12 GB under load and can run out of memory in long sessions."]),
+    "Qwen3-Coder-30B-A3B": dict(
+        rid="qwen3-coder-30b-a3b", tasks=["chat", "coding"], tier="viable",
+        reason="Fastest measured 30B-class reply speed.",
+        caveats=["Needs both T4s; 22 GB in total."]),
+    "google Gemma 4 12B IT": dict(
+        rid="gemma-4-12b-it", tasks=["chat"], tier="viable",
+        reason="Fits one card at 8.1 GB.",
+        caveats=["Slowest measured one-card reply speed at 21 tok/s."]),
+    "Qwen3.8-27B": dict(
+        rid="qwen38-27b", tasks=["chat"], tier="avoid",
+        reason="Dense 27B that needs both cards.",
+        caveats=["13 tok/s is the slowest reply speed measured, and it consumes 17.7 GB."]),
+}
+for m in EXTRA["llmScoreboard"]:
+    meta = CHAT_META.get(m["model"])
+    if not meta:
+        continue
+    two = m["gpus"].startswith("2")
+    records.append(rec(
+        meta["rid"], m["model"], "llm", meta["tasks"], gpus=2 if two else 1,
+        allocation="model_split" if two else "single", protocol="warm",
+        size_gib=m["sizeGB"], quant="GGUF/quantised", engine="llama.cpp / Ollama",
+        measurements={"decodeTokS": m["decodeTokS"], "prefillTokS": m["prefillTokS"],
+                      "peakVramMiB": round(m["vramGB"] * 1024),
+                      **({"agentPassed": meta["agent"][0], "agentTotal": meta["agent"][1]}
+                         if "agent" in meta else {})},
+        source=LLM_SRC, dataset="benchmarks/llm-and-training/extracted.json",
+        tier=meta["tier"], reason=meta["reason"], caveats=meta["caveats"]))
+
+# Inkling stock-GGUF sweep: every working quant is a record.
+for m in inkling_pass:
+    best = m["id"] == "drofn-32k"
+    records.append(rec(
+        f"inkling-{m['id']}", f"Inkling-2-Mini {m['name']}", "llm",
+        ["chat", "coding", "agent"], gpus=1, size_gib=m["sizeGiB"],
+        quant="GGUF", context=m["longCtx"], engine="llama.cpp", version="b12858",
+        measurements={"decodeTokS": m["tg"], "prefillTokS": m["pp"],
+                      "prefill4kTokS": m["pp4096"], "peakVramMiB": m["peakVramMiB"],
+                      "agentPassed": int(m["agent"].split("/")[0]),
+                      "agentTotal": int(m["agent"].split("/")[1])},
+        source=INK_SRC, dataset="benchmarks/inkling-2-mini/results/ora_results.csv",
+        tier="recommended" if best else "viable",
+        reason=("Fastest measured Inkling file and the smallest." if best
+                else "Working file with measured chat and agent results."),
+        caveats=(["This is an Inkling-specific result, not proof it beats smaller models on every coding task."]
+                 if best else [])))
+
+# Ternary Bonsai 2.5: per-file, per-card, MTP and vision records.
+b25 = EXTRA["bonsai25"]
+file_meta = {
+    "q2": dict(rid="q2", tier="viable",
+               reason="Runs on stock llama.cpp and reaches 100K on one card.",
+               caveats=["About half the reply speed of PTQ1_0."]),
+    "ptq": dict(rid="ptq", tier="recommended",
+                reason="Fastest measured 27B file on one card, and 100K context fits.",
+                caveats=["Needs the PrismML llama.cpp fork."]),
+}
+for f in b25["files"]:
+    meta = file_meta[f["id"]]
+    records.append(rec(
+        f"bonsai25-{meta['rid']}-1gpu", f["name"], "llm",
+        ["chat", "coding", "agent", "long-context"], gpus=1, size_gib=f["sizeGiB"],
+        quant="ternary 2-bit / 1-bit", context=102400, engine=f["runtime"],
+        measurements={"decodeTokS": f["decode512"], "prefillTokS": f["prefill512"],
+                      "decode64kTokS": f["decode64k"], "peakVramMiB": f["peak1gpuMiB"],
+                      "agentPassed": 2, "agentTotal": 2},
+        source=BONSAI_SRC, dataset="benchmarks/llm-and-training/results/bonsai25_results.csv",
+        tier=meta["tier"], reason=meta["reason"], caveats=meta["caveats"],
+        limitations=["Agent evidence is two multi-file tasks, not a full SWE benchmark."]))
+    records.append(rec(
+        f"bonsai25-{meta['rid']}-2gpu", f["name"] + " on two cards", "llm",
+        ["chat", "long-context"], gpus=2, allocation="model_split",
+        size_gib=f["sizeGiB"], quant="ternary 2-bit / 1-bit", context=262144,
+        engine=f["runtime"],
+        measurements={"decodeTokS": f["dual"]["decode512"],
+                      "prefillTokS": f["dual"]["prefill512"]},
+        source=BONSAI_SRC, dataset="benchmarks/llm-and-training/results/bonsai25_results.csv",
+        tier="viable" if meta["tier"] == "recommended" else "viable",
+        reason="Reaches the full 262K context by splitting across both cards.",
+        caveats=["Two-card speed is only 1.17x one card."]))
+
+for m in b25["mtp"]:
+    rid = "ptq" if m["model"] == "PTQ1_0" else "q2"
+    records.append(rec(
+        f"bonsai25-{rid}-mtp" + ("-off" if m["mode"] == "off" else ""),
+        f"Bonsai 2.5 {m['model']} MTP " + ("off" if m["mode"] == "off" else "on"),
+        "llm", ["chat", "coding", "agent"], gpus=1, context=16384,
+        quant="ternary 2-bit / 1-bit", engine="llama.cpp draft-mtp",
+        measurements={"decodeTokS": round(m["decode"], 2),
+                      "prefillTokS": round(m["prefill"], 2),
+                      "draftsAccepted": m["accepted"], "draftsTotal": m["draft"]},
+        source=BONSAI_SRC, dataset="benchmarks/llm-and-training/results/bonsai25_results.csv",
+        tier="recommended" if m["mode"] == "on" and m["model"] == "PTQ1_0" else "viable",
+        reason=("MTP lifts PTQ1_0 decode from 31.3 to 52.9 tok/s." if
+                m["mode"] == "on" and m["model"] == "PTQ1_0" else
+                "Measured MTP comparison row."),
+        caveats=["MTP is a decode win, not a prefill win: prompt speed falls."]))
+
+for v in b25["vision"]:
+    rid = "ptq" if v["model"] == "PTQ1_0" else "q2"
+    records.append(rec(
+        f"bonsai25-{rid}-vision", f"Bonsai 2.5 {v['model']} + Q8 mmproj", "multimodal",
+        ["vision", "chat"], gpus=1, context=4096, quant="ternary + Q8 projector",
+        engine="llama.cpp",
+        measurements={"secondsPerImageChat": v["wall"], "decodeTokS": v["decode"]},
+        source=BONSAI_SRC, dataset="benchmarks/llm-and-training/results/bonsai25_results.csv",
+        tier="recommended" if v["model"] == "PTQ1_0" else "viable",
+        reason="Image chat works on one card.",
+        caveats=(["PTQ1_0 is about 2.9x faster end to end."] if v["model"] == "PTQ1_0" else
+                 ["About 2.9x slower than PTQ1_0."])))
+
+for row in EXTRA["ternary"]["singleT4"]:
+    records.append(rec(
+        "bonsai2-" + row["packing"].lower(), f"Bonsai 2 27B {row['packing']} (old)", "llm",
+        ["chat"], gpus=1, quant=row["packing"], engine="llama.cpp",
+        measurements={"decodeTokS": row["tg128"], "prefillTokS": row["pp512"]},
+        source="benchmarks/llm-and-training/sources/Ternary Bonsai 2 27B Benchmark Report.md",
+        tier="avoid", reason="Superseded by Bonsai 2.5.",
+        caveats=["Older checkpoint; keep only as the baseline it is."]))
+
+# Images: best measured batched throughput, with cold single-image latency.
+for m in image_models:
+    records.append(rec(
+        f"image-{m['id']}", m["name"], "image", ["image"], gpus=2,
+        allocation="data_parallel", protocol="warm batch",
+        quant=f"{m['steps']} steps", engine="stable-diffusion.cpp / diffusers",
+        measurements={"imagesPerHour": m["bestThroughput"],
+                      "coldSecondsPerImage": m["coldMedian"],
+                      "peakVramMiB": m["peakVramMiB"], "clip": m["clip"]},
+        source=IMG_SRC, dataset="benchmarks/image-models/benchmark/optimization-results.csv",
+        tier="recommended" if m["id"] == "flux2-klein-4b" else "viable",
+        reason=("Fastest measured image throughput and the lowest memory." if
+                m["id"] == "flux2-klein-4b" else "Measured batched throughput."),
+        caveats=["Throughput comes from a batched two-card run; cold single-image latency is slower."]))
+
+# Video: warm steady-state clip time.
+VIDEO_LABELS = {
+    "cogvideox-2b": "CogVideoX-2B",
+    "ltx2b-distilled": "LTX-Video 2B",
+    "ltx2b-warm3": "LTX-Video 2B warm",
+    "ltx2b-warm3-s4": "LTX-Video 2B, 4-step",
+}
+for m in video_models:
+    fast = m["id"] == "ltx_multi3_s4_f49"
+    records.append(rec(
+        f"video-{m['id']}", VIDEO_LABELS.get(m["model"], m["model"]), "video", ["video"], gpus=1,
+        quant=f"{m['steps']} steps, {m['frames']} frames", engine="diffusers",
+        protocol="warm",
+        measurements={"secondsPerClip": m["perClip"], "totalSeconds": m["wall"],
+                      "peakVramMiB": m["peakVramMiB"], "clip": m["clip"]},
+        source=VID_SRC, dataset="benchmarks/video-generation/benchmark/results.csv",
+        tier="recommended" if fast else "viable",
+        reason=("Fastest measured warm clip at usable quality." if fast
+                else "Measured steady-state clip time."),
+        caveats=["The first clip is slower: LTX 2B took 51.5 s cold for a 49-frame clip."]))
+
+# MiniMax H3 image quants: one process, load included.
+for q in sorted(h3, key=lambda x: x["median"]):
+    records.append(rec(
+        f"h3-{q['quant'].lower().replace('_', '-')}", f"MiniMax-H3-Image {q['quant']}",
+        "image", ["image"], gpus=1, protocol="cold", quant=q["quant"],
+        engine="stable-diffusion.cpp",
+        measurements={"secondsPerImage": q["median"], "runs": q["runs"]},
+        source=H3_SRC, dataset="benchmarks/minimax-h3-image/benchmark/results-summary.csv",
+        tier="viable", reason="Native 1024px image generation on one card.",
+        caveats=["Weights stream from host RAM; the 4B text encoder is required."]))
+
+# Fine-tuning: completed arms only.
+for r in EXTRA["fineTuning"]["results"]:
+    if r["result"] == "OOM":
+        continue
+    arm = r["arm"].replace("`", "")
+    records.append(rec(
+        "ft-" + re.sub(r"[^a-z0-9]+", "-", arm.lower()).strip("-"), f"8B QLoRA: {arm}",
+        "finetuning", ["finetuning"], gpus=1, protocol="cold",
+        quant="NF4 QLoRA", engine="Unsloth" if "unsloth" in arm else "transformers",
+        measurements={"peakVramMiB": r["peakMiB"], "loss": r["loss"]},
+        source=FT_SRC, dataset="benchmarks/llm-and-training/extracted.json",
+        tier="recommended" if "unsloth_native" in arm else "viable",
+        reason=("Leanest measured fine-tune at 7.1 GB peak." if "unsloth_native" in arm
+                else "Completed fine-tune with measured peak memory."),
+        caveats=["Loss is training loss, not a downstream quality score."]))
+
+# Failure and limitation registry. Every row points at a source report.
+def failure(fid, model, engine, stage, cause, resolution, evidence,
+            status="measured_failure", workaround=False):
+    return {"id": fid, "model": model, "engine": engine, "status": status,
+            "stage": stage, "cause": cause, "resolution": resolution,
+            "workaround": workaround, "evidence": evidence}
+
+
+failure_rows = [
+    failure("vllm-inkling", "Inkling-2-Mini", "vLLM", "model validation",
+            "Inkling support is vLLM nightly and needs SM80+; the T4 is SM75.",
+            "Do not retry on a T4. Use llama.cpp instead.", INK_SRC),
+    failure("ollama-inkling", "Inkling-2-Mini", "Ollama", "model load",
+            "Ollama's bundled runner does not know the 'inkling2_loop' architecture.",
+            "Do not retry until Ollama ships the architecture.", INK_SRC),
+    failure("sglang-inkling", "Inkling-2-Mini", "SGLang", "install",
+            "No wheel for Python 3.13 and CUDA 13 on this VM.",
+            "Not worth pinning an older Python just for this test.", INK_SRC),
+    failure("inkling-ap-iq2xxs", "Inkling-2-Mini AP-IQ2_XXS", "llama.cpp b12858", "model load",
+            "The file holds NVFP4 expert tensors with no weight scale; 'blk.5.ffn_down_exps.scale' is missing.",
+            "Pick a different quant; this file does not load.", INK_SRC),
+    failure("inkling-4bit-split", "Inkling-2-Mini 4-8 bit files", "llama.cpp", "model split",
+            "The architecture has no cross-GPU split: -sm tensor is missing, -sm row is unsupported.",
+            "Do not plan a two-card Inkling run. A GPU+CPU hybrid falls to 1.9-2.4 tok/s.",
+            "benchmarks/inkling-2-mini/docs/QUANT-INVENTORY.md"),
+    failure("inkling-vision-iq3s", "Inkling-2-Mini AD-IQ3_S + vision", "llama.cpp", "image encode",
+            "Out of memory during image encode at 14.5 GB on one card.",
+            "Use AD-IQ2_M plus the projector instead.", INK_SRC),
+    failure("inkling-vision-hybrid", "Inkling-2-Mini UD-Q4_K_XL hybrid + vision", "llama.cpp",
+            "context creation", "Context creation runs out of memory because the file is split to CPU.",
+            "Not viable with the hybrid fallback.", INK_SRC),
+    failure("h3-32b-encoder", "MiniMax-H3-Image with Qwen3-VL-32B encoder", "stable-diffusion.cpp",
+            "tensor load", "Host-RAM OOM (SIGKILL): 18.2 GB encoder plus 13.6 GB DiT exceeds 31 GiB.",
+            "Use the 4B text encoder; the 32B encoder cannot fit this box.", H3_SRC),
+    failure("ltx13b-storage", "LTX-Video 13B distilled NF4", "diffusers", "download",
+            "The writable layer hit its quota after 57 GB of a 93 GB download.",
+            "Needs a session with a larger writable disk before it can be measured.",
+            VID_SRC, status="abandoned", workaround=True),
+    failure("ltx-two-process", "Two LTX-Video 2B processes, one per card", "diffusers", "run",
+            "Each process needs about 20 GB of host RAM; two copies exceed 31 GiB.",
+            "Run one process. The second card does not help without model sharding.", VID_SRC),
+    failure("unsloth-transformers-oom", "8B QLoRA via transformers with Unsloth blocked",
+            "transformers Trainer", "training step",
+            "Peak memory reached 14.8 GB and the run was killed.",
+            "Use the Unsloth path, which peaks at 7.1 GB.", FT_SRC),
+    failure("kromoss-not-run", "Kromoss MOSS-Image 5B", "ComfyUI / diffusers", "download",
+            "The sweep was aborted during the first weight download; no result row exists.",
+            "Planned, not measured. Do not treat it as a result.",
+            "benchmarks/kromoss/AGENTS.md", status="planned"),
+    failure("longcat-storage", "LongCat-Video-Avatar 1.6", "n/a", "download",
+            "The writable overlay (~96 GB) is smaller than the ~112 GB both-repo download.",
+            "Needs a larger disk before any generation can be measured.",
+            "benchmarks/longcat-video-avatar/AGENTS.md", status="abandoned", workaround=True),
+    failure("comfyui-h3", "MiniMax-H3 in ComfyUI", "ComfyUI", "workflow setup",
+            "Needs a GGUF-aware workflow and a nonstandard encoder; no run completed.",
+            "Use stable-diffusion.cpp for H3 instead.",
+            "benchmarks/llm-and-training/extracted.json", status="abandoned"),
+]
+
+index = {"schema": 1, "generated": "2026-12-03",
+         "hardware": {"gpu": "Tesla T4", "gpus": 2, "arch": "SM75",
+                      "vramGiBPerCard": 15, "hostRamGiB": 31, "vcpu": 4},
+         "records": records, "failures": failure_rows}
+(ROOT / "benchmark-index.json").write_text(
+    json.dumps(index, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
 data = {
     "generated": "2026-12-03",
     "server": {"gpus": 2, "gpu": "Tesla T4 15360 MiB", "arch": "sm_75 Turing",
@@ -282,6 +585,7 @@ data = {
         },
     },
     "bonsai25": EXTRA["bonsai25"],
+    "index": index,
     "agentConcurrency": EXTRA["agentConcurrency"],
     "toolEval": EXTRA["toolEval"],
     "fineTuning": EXTRA["fineTuning"],

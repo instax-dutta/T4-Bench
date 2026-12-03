@@ -3,6 +3,7 @@
 Measured benchmarks of image, video, language, agent and fine-tuning workloads on a Kaggle notebook with **2x Tesla T4 GPUs**.
 
 **Live site:** https://t4b.sdad.pro
+**Find your workload:** https://t4b.sdad.pro/#find
 **Source notes:** https://blog.sdad.pro
 
 ## Why this exists
@@ -39,7 +40,7 @@ benchmarks/
   inkling-2-mini/       Inkling-2-Mini engine-x-quant sweep, measured
   kromoss/              queued: staged image-model sweep, not yet run
   media/               generated images and videos from the original runs
-website/               static site, data module, ManimGX diagrams, GEO assets
+website/               static site, canonical index, finder, failure registry, GEO assets
 scripts/               extraction and verification tools
 docs/                  cross-project index
 GEO-AUDIT-REPORT.md    generative-engine-optimization audit
@@ -67,7 +68,7 @@ python3 scripts/build_geo_assets.py
 python3 scripts/check_data.py
 ```
 
-`build_geo_assets.py` regenerates `benchmarks.html` and `llms-full.txt` from `data.js`, so the AI-crawlable tables never drift from the visual charts.
+`build_data.py` writes both `data.js` and `benchmark-index.json` from the same rows: one record per measured configuration, each with an evidence state, a protocol and a source report, plus a failure registry. The workload finder and `check_data.py` read that index, so the advice, the charts and the crawler tables cannot drift apart.
 
 ## GEO and agent access
 

@@ -33,6 +33,52 @@ if not data.get("fineTuning", {}).get("results"): errs.append("missing fine-tuni
 if len(data.get("spark", {}).get("tasks", [])) < 3: errs.append("missing agent tasks")
 if not data.get("ternary", {}).get("singleT4"): errs.append("missing ternary rows")
 
+# --- canonical index checks -------------------------------------------------
+idx = data.get("index")
+if not idx:
+    errs.append("missing benchmark index")
+else:
+    ids = [r["id"] for r in idx["records"]] + [f["id"] for f in idx["failures"]]
+    if len(ids) != len(set(ids)):
+        errs.append("duplicate index ids")
+    allowed_status = {"measured_pass", "measured_failure", "abandoned", "not_measured", "planned"}
+    allowed_tier = {"recommended", "viable", "avoid", "failed"}
+    allowed_protocol = {"warm", "warm batch", "cold", "cold included"}
+    for r in idx["records"]:
+        if r["status"] not in allowed_status:
+            errs.append(f"{r['id']}: bad status {r['status']}")
+        if r["recommendation"]["tier"] not in allowed_tier:
+            errs.append(f"{r['id']}: bad tier")
+        if r["protocol"] not in allowed_protocol:
+            errs.append(f"{r['id']}: bad protocol {r['protocol']}")
+        if r["status"] == "measured_pass":
+            if not r["evidence"]["source"]:
+                errs.append(f"{r['id']}: measured pass without source")
+            elif not (ROOT.parent / r["evidence"]["source"]).exists():
+                errs.append(f"{r['id']}: source file missing")
+            if not any(v is not None for v in r["measurements"].values()):
+                errs.append(f"{r['id']}: measured pass without a measurement")
+        for task in r["tasks"]:
+            if task not in {"chat", "coding", "agent", "long-context", "image", "video",
+                            "vision", "finetuning"}:
+                errs.append(f"{r['id']}: unknown task {task}")
+    for f in idx["failures"]:
+        if not f["cause"] or not f["evidence"]:
+            errs.append(f"{f['id']}: failure without cause or evidence")
+        if not (ROOT.parent / f["evidence"]).exists():
+            errs.append(f"{f['id']}: failure evidence missing")
+    covered = {t for r in idx["records"] if r["status"] == "measured_pass" for t in r["tasks"]}
+    for needed in ["chat", "coding", "agent", "long-context", "image", "video", "vision", "finetuning"]:
+        if needed not in covered:
+            errs.append(f"no measured configuration covers {needed}")
+    by_id = {r["id"]: r for r in idx["records"]}
+    if by_id["inkling-drofn-32k"]["measurements"]["decodeTokS"] != data["inkling"]["pass"]["single"][0]["tg"]:
+        errs.append("index Inkling number disagrees with chart")
+    if by_id["bonsai25-ptq-1gpu"]["measurements"]["decodeTokS"] != data["bonsai25"]["files"][1]["decode512"]:
+        errs.append("index Bonsai number disagrees with chart")
+    if by_id["image-flux2-klein-4b"]["measurements"]["imagesPerHour"] != w["imageThroughput"]:
+        errs.append("index image number disagrees with chart")
+
 if errs:
     raise SystemExit("DATA FAIL: " + "; ".join(errs))
 print(f"DATA OK: {best_img['name']} {best_img['bestThroughput']} img/h; "

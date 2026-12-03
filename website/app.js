@@ -3,6 +3,7 @@
 
   const D = window.BENCH_DATA;
   const $ = (s, root = document) => root.querySelector(s);
+  const GH = "https://github.com/instax-dutta/T4-Bench/blob/main/";
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -255,6 +256,201 @@
     t.append(head, body);
   }
 
+  const FIND_TASKS = [
+    { id: "chat", label: "Chat and general inference", tags: ["chat"],
+      value: r => r.measurements.decodeTokS,
+      metric: r => [num(r.measurements.decodeTokS, 1), "tok/s"] },
+    { id: "coding", label: "Coding and code generation", tags: ["coding"],
+      value: r => agentRatio(r) * 1000 + (r.measurements.decodeTokS || 0) / 100,
+      metric: r => [num(r.measurements.decodeTokS, 1), "tok/s"] },
+    { id: "agent", label: "Tool-using agents", tags: ["agent"],
+      value: r => agentRatio(r) * 1000 + (r.measurements.decodeTokS || 0) / 100,
+      metric: r => {
+        const m = r.measurements;
+        return m.agentTotal ? [m.agentPassed + " / " + m.agentTotal, "agent tasks"] : [num(m.decodeTokS, 1), "tok/s"];
+      } },
+    { id: "longcontext", label: "Long-context inference", tags: ["long-context"],
+      needContext: 102400,
+      value: r => r.measurements.decodeTokS,
+      metric: r => [num(r.measurements.decodeTokS, 1), "tok/s"] },
+    { id: "image", label: "Image generation", tags: ["image"],
+      value: r => r.measurements.imagesPerHour ||
+        (r.measurements.secondsPerImage ? 3600 / r.measurements.secondsPerImage : 0),
+      metric: r => r.measurements.imagesPerHour
+        ? [num(r.measurements.imagesPerHour), "images/hour"]
+        : [num(r.measurements.secondsPerImage, 1), "s per image"] },
+    { id: "video", label: "Video generation", tags: ["video"],
+      value: r => r.measurements.secondsPerClip ? 1 / r.measurements.secondsPerClip : 0,
+      metric: r => [num(r.measurements.secondsPerClip, 1), "s per clip"] },
+    { id: "vision", label: "Image understanding", tags: ["vision"],
+      value: r => r.measurements.secondsPerImageChat ? 1 / r.measurements.secondsPerImageChat : 0,
+      metric: r => [num(r.measurements.secondsPerImageChat, 1), "s per image chat"] },
+    { id: "finetune", label: "Fine-tuning", tags: ["finetuning"],
+      value: r => -Math.round((r.measurements.peakVramMiB || 1e9) / 100),
+      metric: r => [num(r.measurements.peakVramMiB / 1024, 1), "GB peak"] },
+  ];
+
+  function agentRatio(r, fallback = 0.5) {
+    const m = r.measurements;
+    return m.agentTotal ? m.agentPassed / m.agentTotal : fallback;
+  }
+
+  function taskQuality(r) {
+    const m = r.measurements;
+    if (m.agentTotal) return m.agentPassed / m.agentTotal;
+    if (m.clip) return m.clip;
+    if (m.loss !== undefined && m.loss !== null) return -m.loss;
+    return 0;
+  }
+
+  function rankRecords(list, task, priority) {
+    const tier = t => t === "recommended" ? 2 : t === "viable" ? 1 : 0;
+    return list.slice().sort((a, b) => {
+      if (priority === "memory") {
+        const am = a.measurements.peakVramMiB, bm = b.measurements.peakVramMiB;
+        if (am == null && bm == null) return task.value(b) - task.value(a);
+        if (am == null) return 1;
+        if (bm == null) return -1;
+        return am - bm || task.value(b) - task.value(a);
+      }
+      if (priority === "quality") {
+        return taskQuality(b) - taskQuality(a) || task.value(b) - task.value(a);
+      }
+      if (priority === "balanced") {
+        return tier(b.recommendation.tier) - tier(a.recommendation.tier) ||
+          task.value(b) - task.value(a);
+      }
+      return task.value(b) - task.value(a) ||
+        tier(b.recommendation.tier) - tier(a.recommendation.tier);
+    });
+  }
+
+  function findCard(r, task, primary) {
+    const m = r.measurements;
+    const card = el("div", primary ? "find-card" : "find-alt");
+    const head = el("div", "find-head");
+    head.append(el("p", "insight-kicker", primary ? "Best measured fit" : "Next best"));
+    head.append(el("h3", "", clean(r.name)));
+    const [val, unit] = task.metric(r);
+    const metric = el("p", "find-metric");
+    metric.append(document.createTextNode(val));
+    metric.append(el("span", "", " " + unit));
+    head.append(metric);
+    card.append(head);
+    const facts = el("dl", "find-facts");
+    [
+      ["Cards", r.gpus === 2 ? "2 T4s" : "1 T4"],
+      ["Peak memory", m.peakVramMiB ? num(m.peakVramMiB / 1024, 1) + " GB" : "not recorded"],
+      ["Context", r.model.context ? Math.round(r.model.context / 1024) + "K tested" : "not recorded"],
+      ["Protocol", r.protocol],
+    ].forEach(([k, v]) => {
+      const d = el("div");
+      d.append(el("dt", "", k), el("dd", "", v));
+      facts.append(d);
+    });
+    card.append(facts);
+    card.append(el("p", "find-why", clean(r.recommendation.reason)));
+    const caveats = r.recommendation.caveats.concat(r.limitations || []);
+    if (caveats.length) {
+      const list = el("ul", "plain-list");
+      caveats.forEach(c => list.append(el("li", "", clean(c))));
+      card.append(list);
+    }
+    if (r.evidence.source) {
+      const a = el("a", "quiet-link", "Source report");
+      a.href = GH + encodeURI(r.evidence.source);
+      a.target = "_blank";
+      a.rel = "noopener";
+      card.append(a);
+    }
+    return card;
+  }
+
+  function renderFinder() {
+    const taskSel = $("#find-task");
+    if (!taskSel || !D.index) return;
+    FIND_TASKS.forEach(t => {
+      const o = el("option", "", t.label);
+      o.value = t.id;
+      taskSel.append(o);
+    });
+    const root = $("#find-result");
+
+    function update() {
+      const task = FIND_TASKS.find(t => t.id === taskSel.value) || FIND_TASKS[0];
+      const gpus = $("#find-gpus").value;
+      const ctx = Number($("#find-ctx").value || 0);
+      const priority = $("#find-priority").value;
+      const need = Math.max(ctx, task.needContext || 0);
+      const list = D.index.records.filter(r =>
+        r.status === "measured_pass" &&
+        r.recommendation.tier !== "avoid" &&
+        task.tags.some(tag => r.tasks.includes(tag)) &&
+        (!gpus || r.gpus === Number(gpus)) &&
+        (!need || (r.model.context || 0) >= need));
+      const found = rankRecords(list, task, priority);
+      root.innerHTML = "";
+      if (!found.length) {
+        const none = el("div", "find-card find-card--none");
+        none.append(el("h3", "", "No measured match"));
+        none.append(el("p", "", "Nothing in this repository was measured inside those limits. Trying to run it would be an untested guess, so this page will not recommend it."));
+        root.append(none);
+      } else {
+        const primary = findCard(found[0], task, true);
+        root.append(primary);
+        if (found.length > 1) {
+          const alts = el("div", "find-alts");
+          found.slice(1, 3).forEach(r => alts.append(findCard(r, task, false)));
+          root.append(alts);
+        }
+      }
+      const scope = D.index.records.filter(r => r.status === "measured_pass").length;
+      $("#find-note").textContent = "Ranking uses " + scope +
+        " measured configurations. Filters remove anything whose status is not a completed run, so a blank result is a real gap in the evidence, not a missing default.";
+    }
+    ["#find-task", "#find-gpus", "#find-ctx", "#find-priority"].forEach(s =>
+      $(s).addEventListener("change", update));
+    update();
+  }
+
+  function failureTable(selector, rows) {
+    const t = $(selector);
+    if (!t || !rows) return;
+    t.innerHTML = "";
+    const head = el("thead"), hr = el("tr");
+    ["Model", "Engine", "Stage", "Cause", "Status", "Source"].forEach(h => hr.append(el("th", "", h)));
+    head.append(hr);
+    const body = el("tbody");
+    rows.forEach(r => {
+      const tr = el("tr");
+      tr.append(el("td", "", r.model));
+      tr.append(el("td", "", r.engine));
+      tr.append(el("td", "", r.stage));
+      const cause = el("td", "", r.cause + " " + r.resolution);
+      cause.dataset.label = "Cause and resolution";
+      tr.append(cause);
+      const st = el("td");
+      const kind = r.status === "measured_failure" ? "bad" : r.status === "abandoned" ? "warn" : "note";
+      const label = r.status === "measured_failure" ? "failed" : r.status;
+      st.append(pill(kind, label));
+      tr.append(st);
+      const src = el("td");
+      src.dataset.label = "Source";
+      if (r.evidence) {
+        const a = el("a", "source-link", "report");
+        a.href = GH + encodeURI(r.evidence);
+        a.target = "_blank";
+        a.rel = "noopener";
+        src.append(a);
+      } else {
+        src.textContent = "n/a";
+      }
+      tr.append(src);
+      body.append(tr);
+    });
+    t.append(head, body);
+  }
+
   function render() {
     const topChat = D.llm.reduce((a, b) => a.decodeTokS > b.decodeTokS ? a : b);
     const inkPass = D.inkling.pass || { single: D.inkling.single, failed: [] };
@@ -475,6 +671,8 @@
     engineTable("#engines-table", D.engines.inference);
     engineTable("#engines-ft-table", D.engines.finetuning);
     $("#engines-verdict").textContent = D.engines.verdict;
+    renderFinder();
+    if (D.index) failureTable("#failure-table", D.index.failures);
 
     const limits = $("#limits");
     limits.innerHTML = "";

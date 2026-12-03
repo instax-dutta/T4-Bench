@@ -438,6 +438,16 @@ tbody tr:hover{background:var(--surface-2)}
 .status-table{min-width:760px}
 .status-table td:first-child{font-weight:650;white-space:normal}
 .status-table td:last-child{color:var(--muted);white-space:normal;min-width:220px}
+.failure-table{min-width:0;table-layout:fixed;width:100%}
+.failure-table th:nth-child(1){width:15%}
+.failure-table th:nth-child(2){width:11%}
+.failure-table th:nth-child(3){width:11%}
+.failure-table th:nth-child(4){width:47%}
+.failure-table th:nth-child(5){width:8%}
+.failure-table th:nth-child(6){width:8%}
+.failure-table td{white-space:normal;line-height:1.4;vertical-align:top}
+.failure-table td:last-child{min-width:0}
+section[id]{scroll-margin-top:76px}
 .method-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:start}
 .method-lede{max-width:60ch;margin:0 0 16px;color:var(--ink-2);font-size:15px;line-height:1.6}
 .glossary{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin:0;border-top:1px solid var(--line)}
@@ -449,8 +459,30 @@ tbody tr:hover{background:var(--surface-2)}
 .limits li:before{content:"";position:absolute;left:0;top:.58em;width:5px;height:5px;background:var(--accent)}
 .source-line{margin:20px 0 0;color:var(--muted);font-size:11px}
 .source-line a{color:var(--accent)}
-.data-page{padding:48px 0 80px}
-.page-title{margin:0 0 12px;font-size:clamp(40px,6vw,64px);line-height:.98;letter-spacing:-.05em;font-weight:750}
+.finder{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
+.finder-controls{display:grid;gap:12px;padding:18px;border:1px solid var(--line);background:var(--surface)}
+.finder-controls label{display:grid;gap:5px;font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.finder-controls select{width:100%;padding:8px 10px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:13px var(--sans)}
+.find-result{display:grid;gap:14px;min-width:0}
+.find-card{padding:22px;border:1px solid var(--line-strong);background:var(--surface)}
+.find-card--none{border-style:dashed}
+.find-head h3{margin:6px 0 2px;font-size:clamp(22px,3vw,30px);line-height:1.05;letter-spacing:-.03em}
+.find-metric{margin:10px 0 16px;color:var(--accent);font:700 clamp(34px,5vw,46px)/1 var(--mono);letter-spacing:-.03em}
+.find-metric span{color:var(--muted);font:400 11px var(--mono);letter-spacing:.02em}
+.find-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.find-facts div{min-width:0}
+.find-facts dt{color:var(--muted);font:9px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.find-facts dd{margin:3px 0 0;color:var(--ink-2);font-size:13px}
+.find-why{margin:0 0 10px;font-size:14px}
+.find-card .quiet-link{display:inline-block;margin-top:12px}
+.find-alts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.find-alt{padding:15px 17px;border:1px solid var(--line);background:var(--surface)}
+.find-alt .find-head h3{font-size:15px}
+.find-alt .find-metric{margin:6px 0 10px;font-size:24px}
+.find-alt .find-facts{grid-template-columns:1fr 1fr;gap:8px;padding:10px 0}
+.find-alt .plain-list,.find-alt .quiet-link,.find-alt .find-why{display:none}
+.source-link{color:var(--accent);font-size:11px}
+.data-page{padding:48px 0 80px}.page-title{margin:0 0 12px;font-size:clamp(40px,6vw,64px);line-height:.98;letter-spacing:-.05em;font-weight:750}
 .page-lede{max-width:65ch;margin:0 0 12px;color:var(--muted);font-size:15px}
 .data-page h2{margin:42px 0 12px;font-size:24px;line-height:1.1;letter-spacing:-.03em}
 .data-page .table-wrap{margin-top:0}
@@ -463,6 +495,8 @@ tbody tr:hover{background:var(--surface-2)}
   .hero{grid-template-columns:1fr;gap:34px}
   .hero-visual{max-width:720px}
   .split{grid-template-columns:1fr}
+  .finder{grid-template-columns:1fr}
+  .finder-controls{grid-template-columns:1fr 1fr}
   .method-grid{grid-template-columns:1fr;gap:24px}
   .section-head{grid-template-columns:36px minmax(0,1fr)}
 }
@@ -503,6 +537,9 @@ tbody tr:hover{background:var(--surface-2)}
   .pick{border-right:0;border-bottom:1px solid var(--line)}
   .pick:last-child{border-bottom:0}
   .glossary{grid-template-columns:1fr}
+  .find-alts{grid-template-columns:1fr}
+  .finder-controls{grid-template-columns:1fr}
+  .find-facts{grid-template-columns:1fr 1fr}
   .section{padding:48px 0}
   .section-head{margin-bottom:22px}
 }

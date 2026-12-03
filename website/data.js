@@ -833,6 +833,1796 @@ window.BENCH_DATA = {
       }
     ]
   },
+  "index": {
+    "schema": 1,
+    "generated": "2026-12-03",
+    "hardware": {
+      "gpu": "Tesla T4",
+      "gpus": 2,
+      "arch": "SM75",
+      "vramGiBPerCard": 15,
+      "hostRamGiB": 31,
+      "vcpu": 4
+    },
+    "records": [
+      {
+        "id": "lfm25-8b-a1b",
+        "name": "LiquidAI LFM2.5-8B-A1B",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 4.9,
+          "quant": "GGUF/quantised",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp / Ollama",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 119.0,
+          "prefillTokS": 800.0,
+          "peakVramMiB": 5837
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/2x Tesla T4 Kaggle Benchmarks.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Fastest measured reply speed on one card.",
+          "caveats": [
+            "Warm server measurement; no tool-use or agent run in this sweep."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "spark-1.7b",
+        "name": "XHToken Spark-X2.5-1.7B",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 1.1,
+          "quant": "GGUF/quantised",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp / Ollama",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 100.0,
+          "prefillTokS": 4475.51,
+          "peakVramMiB": 1331,
+          "agentPassed": 2,
+          "agentTotal": 3
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/2x Tesla T4 Kaggle Benchmarks.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Fast and light, and it passes 2 of 3 agent tasks.",
+          "caveats": [
+            "Failed the from-scratch LRU task on one card."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "spark-4b",
+        "name": "XHToken Spark-X2.5-4B",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "agent",
+          "coding"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 2.5,
+          "quant": "GGUF/quantised",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp / Ollama",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 54.0,
+          "prefillTokS": 1385.0,
+          "peakVramMiB": 3789,
+          "agentPassed": 3,
+          "agentTotal": 3
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/2x Tesla T4 Kaggle Benchmarks.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Only measured model that passes 3 of 3 agent tasks on one card.",
+          "caveats": [
+            "Uses 10-12 GB under load and can run out of memory in long sessions."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "qwen3-coder-30b-a3b",
+        "name": "Qwen3-Coder-30B-A3B",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "model_split",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 18.0,
+          "quant": "GGUF/quantised",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp / Ollama",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 71.0,
+          "prefillTokS": 165.0,
+          "peakVramMiB": 22528
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/2x Tesla T4 Kaggle Benchmarks.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Fastest measured 30B-class reply speed.",
+          "caveats": [
+            "Needs both T4s; 22 GB in total."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "gemma-4-12b-it",
+        "name": "google Gemma 4 12B IT",
+        "category": "llm",
+        "tasks": [
+          "chat"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 6.7,
+          "quant": "GGUF/quantised",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp / Ollama",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 21.0,
+          "prefillTokS": 144.0,
+          "peakVramMiB": 8294
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/2x Tesla T4 Kaggle Benchmarks.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Fits one card at 8.1 GB.",
+          "caveats": [
+            "Slowest measured one-card reply speed at 21 tok/s."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "qwen38-27b",
+        "name": "Qwen3.8-27B",
+        "category": "llm",
+        "tasks": [
+          "chat"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "model_split",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 16.0,
+          "quant": "GGUF/quantised",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp / Ollama",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 13.0,
+          "prefillTokS": 52.0,
+          "peakVramMiB": 18125
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/2x Tesla T4 Kaggle Benchmarks.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "avoid",
+          "reason": "Dense 27B that needs both cards.",
+          "caveats": [
+            "13 tok/s is the slowest reply speed measured, and it consumes 17.7 GB."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-drofn-32k",
+        "name": "Inkling-2-Mini drofn 8GB-32K",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 6.82,
+          "quant": "GGUF",
+          "context": 32768
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 38.39,
+          "prefillTokS": 540.77,
+          "prefill4kTokS": 484.44,
+          "peakVramMiB": 7917,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Fastest measured Inkling file and the smallest.",
+          "caveats": [
+            "This is an Inkling-specific result, not proof it beats smaller models on every coding task."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-ora-2.4bpw",
+        "name": "Inkling-2-Mini Ora 2.4bpw",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 7.23,
+          "quant": "GGUF",
+          "context": 32768
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 35.33,
+          "prefillTokS": 565.62,
+          "prefill4kTokS": 498.19,
+          "peakVramMiB": 8337,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-ista-q2kxl",
+        "name": "Inkling-2-Mini ISTA GSQ-RCO Q2_K_XL",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 9.12,
+          "quant": "GGUF",
+          "context": 32768
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 35.12,
+          "prefillTokS": 535.11,
+          "prefill4kTokS": 484.71,
+          "peakVramMiB": 9657,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-bonsai-mobile",
+        "name": "Inkling-2-Mini Bonsai QAT v2 Mobile",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 7.14,
+          "quant": "GGUF",
+          "context": 32768
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 34.0,
+          "prefillTokS": 574.03,
+          "prefill4kTokS": 512.97,
+          "peakVramMiB": 8007,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-ora-2.6bpw",
+        "name": "Inkling-2-Mini Ora 2.6bpw",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 7.87,
+          "quant": "GGUF",
+          "context": 32768
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 33.95,
+          "prefillTokS": 532.14,
+          "prefill4kTokS": 471.76,
+          "peakVramMiB": 9023,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-pocket-96x",
+        "name": "Inkling-2-Mini Pocket 96x",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 5.7,
+          "quant": "GGUF",
+          "context": 32768
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 33.86,
+          "prefillTokS": 576.14,
+          "prefill4kTokS": 513.79,
+          "peakVramMiB": 6777,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-unsloth-iq2xxs",
+        "name": "Inkling-2-Mini Unsloth UD-IQ2_XXS",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 7.9,
+          "quant": "GGUF",
+          "context": 32768
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 33.65,
+          "prefillTokS": 520.96,
+          "prefill4kTokS": 470.0,
+          "peakVramMiB": 9025,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-ista-iq3s",
+        "name": "Inkling-2-Mini ISTA GSQ-RCO IQ3_S",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 10.64,
+          "quant": "GGUF",
+          "context": 16384
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 32.04,
+          "prefillTokS": 537.44,
+          "prefill4kTokS": 485.75,
+          "peakVramMiB": 11179,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "inkling-tensward-r2d",
+        "name": "Inkling-2-Mini Tensward R2D 2-bit",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 10.01,
+          "quant": "GGUF",
+          "context": 16384
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": "b12858"
+        },
+        "measurements": {
+          "decodeTokS": 31.9,
+          "prefillTokS": 542.65,
+          "prefill4kTokS": 496.05,
+          "peakVramMiB": 10537,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/inkling-2-mini/results/ora_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Working file with measured chat and agent results.",
+          "caveats": []
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai25-q2-1gpu",
+        "name": "Bonsai 2.5 Q2_0",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent",
+          "long-context"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 7.15,
+          "quant": "ternary 2-bit / 1-bit",
+          "context": 102400
+        },
+        "runtime": {
+          "engine": "stock llama.cpp b12858",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 15.76,
+          "prefillTokS": 343.75,
+          "decode64kTokS": 14.84,
+          "peakVramMiB": 12051,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Runs on stock llama.cpp and reaches 100K on one card.",
+          "caveats": [
+            "About half the reply speed of PTQ1_0."
+          ]
+        },
+        "limitations": [
+          "Agent evidence is two multi-file tasks, not a full SWE benchmark."
+        ]
+      },
+      {
+        "id": "bonsai25-q2-2gpu",
+        "name": "Bonsai 2.5 Q2_0 on two cards",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "long-context"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "model_split",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 7.15,
+          "quant": "ternary 2-bit / 1-bit",
+          "context": 262144
+        },
+        "runtime": {
+          "engine": "stock llama.cpp b12858",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 22.37,
+          "prefillTokS": 351.48
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Reaches the full 262K context by splitting across both cards.",
+          "caveats": [
+            "Two-card speed is only 1.17x one card."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai25-ptq-1gpu",
+        "name": "Bonsai 2.5 PTQ1_0",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent",
+          "long-context"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 5.58,
+          "quant": "ternary 2-bit / 1-bit",
+          "context": 102400
+        },
+        "runtime": {
+          "engine": "PrismML llama.cpp b12232",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 29.46,
+          "prefillTokS": 304.38,
+          "decode64kTokS": 28.16,
+          "peakVramMiB": 10525,
+          "agentPassed": 2,
+          "agentTotal": 2
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Fastest measured 27B file on one card, and 100K context fits.",
+          "caveats": [
+            "Needs the PrismML llama.cpp fork."
+          ]
+        },
+        "limitations": [
+          "Agent evidence is two multi-file tasks, not a full SWE benchmark."
+        ]
+      },
+      {
+        "id": "bonsai25-ptq-2gpu",
+        "name": "Bonsai 2.5 PTQ1_0 on two cards",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "long-context"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "model_split",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": 5.58,
+          "quant": "ternary 2-bit / 1-bit",
+          "context": 262144
+        },
+        "runtime": {
+          "engine": "PrismML llama.cpp b12232",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 34.46,
+          "prefillTokS": 305.07
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Reaches the full 262K context by splitting across both cards.",
+          "caveats": [
+            "Two-card speed is only 1.17x one card."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai25-ptq-mtp-off",
+        "name": "Bonsai 2.5 PTQ1_0 MTP off",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "ternary 2-bit / 1-bit",
+          "context": 16384
+        },
+        "runtime": {
+          "engine": "llama.cpp draft-mtp",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 31.34,
+          "prefillTokS": 103.42,
+          "draftsAccepted": null,
+          "draftsTotal": null
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured MTP comparison row.",
+          "caveats": [
+            "MTP is a decode win, not a prefill win: prompt speed falls."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai25-ptq-mtp",
+        "name": "Bonsai 2.5 PTQ1_0 MTP on",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "ternary 2-bit / 1-bit",
+          "context": 16384
+        },
+        "runtime": {
+          "engine": "llama.cpp draft-mtp",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 52.92,
+          "prefillTokS": 57.7,
+          "draftsAccepted": 182,
+          "draftsTotal": 219
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "MTP lifts PTQ1_0 decode from 31.3 to 52.9 tok/s.",
+          "caveats": [
+            "MTP is a decode win, not a prefill win: prompt speed falls."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai25-q2-mtp",
+        "name": "Bonsai 2.5 Q2_0 MTP on",
+        "category": "llm",
+        "tasks": [
+          "chat",
+          "coding",
+          "agent"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "ternary 2-bit / 1-bit",
+          "context": 16384
+        },
+        "runtime": {
+          "engine": "llama.cpp draft-mtp",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 27.74,
+          "prefillTokS": 48.61,
+          "draftsAccepted": 182,
+          "draftsTotal": 219
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured MTP comparison row.",
+          "caveats": [
+            "MTP is a decode win, not a prefill win: prompt speed falls."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai25-ptq-vision",
+        "name": "Bonsai 2.5 PTQ1_0 + Q8 mmproj",
+        "category": "multimodal",
+        "tasks": [
+          "vision",
+          "chat"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "ternary + Q8 projector",
+          "context": 4096
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerImageChat": 21.8,
+          "decodeTokS": 28.257446647856163
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Image chat works on one card.",
+          "caveats": [
+            "PTQ1_0 is about 2.9x faster end to end."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai25-q2-vision",
+        "name": "Bonsai 2.5 Q2_0 + Q8 mmproj",
+        "category": "multimodal",
+        "tasks": [
+          "vision",
+          "chat"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "ternary + Q8 projector",
+          "context": 4096
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerImageChat": 63.6,
+          "decodeTokS": 14.169721674145647
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
+          "dataset": "benchmarks/llm-and-training/results/bonsai25_results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Image chat works on one card.",
+          "caveats": [
+            "About 2.9x slower than PTQ1_0."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai2-pq2_0",
+        "name": "Bonsai 2 27B PQ2_0 (old)",
+        "category": "llm",
+        "tasks": [
+          "chat"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "PQ2_0",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 15.1,
+          "prefillTokS": 293.9
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2 27B Benchmark Report.md",
+          "dataset": null
+        },
+        "recommendation": {
+          "tier": "avoid",
+          "reason": "Superseded by Bonsai 2.5.",
+          "caveats": [
+            "Older checkpoint; keep only as the baseline it is."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "bonsai2-ptq1_0",
+        "name": "Bonsai 2 27B PTQ1_0 (old)",
+        "category": "llm",
+        "tasks": [
+          "chat"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "PTQ1_0",
+          "context": null
+        },
+        "runtime": {
+          "engine": "llama.cpp",
+          "version": null
+        },
+        "measurements": {
+          "decodeTokS": 15.4,
+          "prefillTokS": 200.3
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2 27B Benchmark Report.md",
+          "dataset": null
+        },
+        "recommendation": {
+          "tier": "avoid",
+          "reason": "Superseded by Bonsai 2.5.",
+          "caveats": [
+            "Older checkpoint; keep only as the baseline it is."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "image-flux2-klein-4b",
+        "name": "FLUX.2 klein 4B",
+        "category": "image",
+        "tasks": [
+          "image"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "data_parallel",
+        "protocol": "warm batch",
+        "model": {
+          "sizeGiB": null,
+          "quant": "4 steps",
+          "context": null
+        },
+        "runtime": {
+          "engine": "stable-diffusion.cpp / diffusers",
+          "version": null
+        },
+        "measurements": {
+          "imagesPerHour": 374,
+          "coldSecondsPerImage": 23.7,
+          "peakVramMiB": 3677,
+          "clip": 0.3924
+        },
+        "evidence": {
+          "source": "benchmarks/image-models/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/image-models/benchmark/optimization-results.csv"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Fastest measured image throughput and the lowest memory.",
+          "caveats": [
+            "Throughput comes from a batched two-card run; cold single-image latency is slower."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "image-qwen-image-2.1-viggle-4step",
+        "name": "Qwen-Image 2.1 Viggle 4-step",
+        "category": "image",
+        "tasks": [
+          "image"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "data_parallel",
+        "protocol": "warm batch",
+        "model": {
+          "sizeGiB": null,
+          "quant": "4 steps",
+          "context": null
+        },
+        "runtime": {
+          "engine": "stable-diffusion.cpp / diffusers",
+          "version": null
+        },
+        "measurements": {
+          "imagesPerHour": 150,
+          "coldSecondsPerImage": 64.0,
+          "peakVramMiB": 5867,
+          "clip": 0.3839
+        },
+        "evidence": {
+          "source": "benchmarks/image-models/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/image-models/benchmark/optimization-results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured batched throughput.",
+          "caveats": [
+            "Throughput comes from a batched two-card run; cold single-image latency is slower."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "image-z-image-turbo",
+        "name": "Z-Image-Turbo",
+        "category": "image",
+        "tasks": [
+          "image"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "data_parallel",
+        "protocol": "warm batch",
+        "model": {
+          "sizeGiB": null,
+          "quant": "8 steps",
+          "context": null
+        },
+        "runtime": {
+          "engine": "stable-diffusion.cpp / diffusers",
+          "version": null
+        },
+        "measurements": {
+          "imagesPerHour": 147,
+          "coldSecondsPerImage": 47.6,
+          "peakVramMiB": 4651,
+          "clip": 0.3814
+        },
+        "evidence": {
+          "source": "benchmarks/image-models/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/image-models/benchmark/optimization-results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured batched throughput.",
+          "caveats": [
+            "Throughput comes from a batched two-card run; cold single-image latency is slower."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "image-sdxl",
+        "name": "SDXL 1.0",
+        "category": "image",
+        "tasks": [
+          "image"
+        ],
+        "status": "measured_pass",
+        "gpus": 2,
+        "allocation": "data_parallel",
+        "protocol": "warm batch",
+        "model": {
+          "sizeGiB": null,
+          "quant": "30 steps",
+          "context": null
+        },
+        "runtime": {
+          "engine": "stable-diffusion.cpp / diffusers",
+          "version": null
+        },
+        "measurements": {
+          "imagesPerHour": 107,
+          "coldSecondsPerImage": 63.5,
+          "peakVramMiB": 7313,
+          "clip": 0.3894
+        },
+        "evidence": {
+          "source": "benchmarks/image-models/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/image-models/benchmark/optimization-results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured batched throughput.",
+          "caveats": [
+            "Throughput comes from a batched two-card run; cold single-image latency is slower."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "video-cog_s50_f49",
+        "name": "CogVideoX-2B",
+        "category": "video",
+        "tasks": [
+          "video"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "50 steps, 49 frames",
+          "context": null
+        },
+        "runtime": {
+          "engine": "diffusers",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerClip": 1053.0,
+          "totalSeconds": 1053.0,
+          "peakVramMiB": 11301,
+          "clip": 0.2645
+        },
+        "evidence": {
+          "source": "benchmarks/video-generation/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/video-generation/benchmark/results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured steady-state clip time.",
+          "caveats": [
+            "The first clip is slower: LTX 2B took 51.5 s cold for a 49-frame clip."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "video-ltx2b_s8_f121",
+        "name": "LTX-Video 2B",
+        "category": "video",
+        "tasks": [
+          "video"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "8 steps, 121 frames",
+          "context": null
+        },
+        "runtime": {
+          "engine": "diffusers",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerClip": 131.4,
+          "totalSeconds": 131.4,
+          "peakVramMiB": 11032,
+          "clip": 0.2329
+        },
+        "evidence": {
+          "source": "benchmarks/video-generation/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/video-generation/benchmark/results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured steady-state clip time.",
+          "caveats": [
+            "The first clip is slower: LTX 2B took 51.5 s cold for a 49-frame clip."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "video-ltx_multi3",
+        "name": "LTX-Video 2B warm",
+        "category": "video",
+        "tasks": [
+          "video"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "8 steps, 121 frames",
+          "context": null
+        },
+        "runtime": {
+          "engine": "diffusers",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerClip": 49.2,
+          "totalSeconds": 270.4,
+          "peakVramMiB": 11033,
+          "clip": 0.2006
+        },
+        "evidence": {
+          "source": "benchmarks/video-generation/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/video-generation/benchmark/results.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Measured steady-state clip time.",
+          "caveats": [
+            "The first clip is slower: LTX 2B took 51.5 s cold for a 49-frame clip."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "video-ltx_multi3_s4_f49",
+        "name": "LTX-Video 2B, 4-step",
+        "category": "video",
+        "tasks": [
+          "video"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "warm",
+        "model": {
+          "sizeGiB": null,
+          "quant": "4 steps, 49 frames",
+          "context": null
+        },
+        "runtime": {
+          "engine": "diffusers",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerClip": 27.6,
+          "totalSeconds": 207.7,
+          "peakVramMiB": 11033,
+          "clip": 0.2139
+        },
+        "evidence": {
+          "source": "benchmarks/video-generation/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/video-generation/benchmark/results.csv"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Fastest measured warm clip at usable quality.",
+          "caveats": [
+            "The first clip is slower: LTX 2B took 51.5 s cold for a 49-frame clip."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "h3-q3-k-m",
+        "name": "MiniMax-H3-Image Q3_K_M",
+        "category": "image",
+        "tasks": [
+          "image"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "cold",
+        "model": {
+          "sizeGiB": null,
+          "quant": "Q3_K_M",
+          "context": null
+        },
+        "runtime": {
+          "engine": "stable-diffusion.cpp",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerImage": 100.5,
+          "runs": 10
+        },
+        "evidence": {
+          "source": "benchmarks/minimax-h3-image/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/minimax-h3-image/benchmark/results-summary.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Native 1024px image generation on one card.",
+          "caveats": [
+            "Weights stream from host RAM; the 4B text encoder is required."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "h3-q5-k-m",
+        "name": "MiniMax-H3-Image Q5_K_M",
+        "category": "image",
+        "tasks": [
+          "image"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "cold",
+        "model": {
+          "sizeGiB": null,
+          "quant": "Q5_K_M",
+          "context": null
+        },
+        "runtime": {
+          "engine": "stable-diffusion.cpp",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerImage": 126.9,
+          "runs": 4
+        },
+        "evidence": {
+          "source": "benchmarks/minimax-h3-image/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/minimax-h3-image/benchmark/results-summary.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Native 1024px image generation on one card.",
+          "caveats": [
+            "Weights stream from host RAM; the 4B text encoder is required."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "h3-ud-q4-k-xl",
+        "name": "MiniMax-H3-Image UD-Q4_K_XL",
+        "category": "image",
+        "tasks": [
+          "image"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "cold",
+        "model": {
+          "sizeGiB": null,
+          "quant": "UD-Q4_K_XL",
+          "context": null
+        },
+        "runtime": {
+          "engine": "stable-diffusion.cpp",
+          "version": null
+        },
+        "measurements": {
+          "secondsPerImage": 175.5,
+          "runs": 7
+        },
+        "evidence": {
+          "source": "benchmarks/minimax-h3-image/docs/BENCHMARK-RESULTS.md",
+          "dataset": "benchmarks/minimax-h3-image/benchmark/results-summary.csv"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Native 1024px image generation on one card.",
+          "caveats": [
+            "Weights stream from host RAM; the 4B text encoder is required."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "ft-unsloth-native",
+        "name": "8B QLoRA: unsloth_native",
+        "category": "finetuning",
+        "tasks": [
+          "finetuning"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "cold",
+        "model": {
+          "sizeGiB": null,
+          "quant": "NF4 QLoRA",
+          "context": null
+        },
+        "runtime": {
+          "engine": "Unsloth",
+          "version": null
+        },
+        "measurements": {
+          "peakVramMiB": 7111.0,
+          "loss": 0.829
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "recommended",
+          "reason": "Leanest measured fine-tune at 7.1 GB peak.",
+          "caveats": [
+            "Loss is training loss, not a downstream quality score."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "ft-soup-backend-unsloth",
+        "name": "8B QLoRA: soup backend: unsloth",
+        "category": "finetuning",
+        "tasks": [
+          "finetuning"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "cold",
+        "model": {
+          "sizeGiB": null,
+          "quant": "NF4 QLoRA",
+          "context": null
+        },
+        "runtime": {
+          "engine": "Unsloth",
+          "version": null
+        },
+        "measurements": {
+          "peakVramMiB": 7109.0,
+          "loss": 0.8044
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Completed fine-tune with measured peak memory.",
+          "caveats": [
+            "Loss is training loss, not a downstream quality score."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "ft-soup-backend-transformers-unsloth-installed",
+        "name": "8B QLoRA: soup backend: transformers (unsloth installed)",
+        "category": "finetuning",
+        "tasks": [
+          "finetuning"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "cold",
+        "model": {
+          "sizeGiB": null,
+          "quant": "NF4 QLoRA",
+          "context": null
+        },
+        "runtime": {
+          "engine": "Unsloth",
+          "version": null
+        },
+        "measurements": {
+          "peakVramMiB": 14867.0,
+          "loss": 0.8058
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Completed fine-tune with measured peak memory.",
+          "caveats": [
+            "Loss is training loss, not a downstream quality score."
+          ]
+        },
+        "limitations": []
+      },
+      {
+        "id": "ft-soup-backend-transformers-unsloth-blocked",
+        "name": "8B QLoRA: soup backend: transformers (unsloth blocked)",
+        "category": "finetuning",
+        "tasks": [
+          "finetuning"
+        ],
+        "status": "measured_pass",
+        "gpus": 1,
+        "allocation": "single",
+        "protocol": "cold",
+        "model": {
+          "sizeGiB": null,
+          "quant": "NF4 QLoRA",
+          "context": null
+        },
+        "runtime": {
+          "engine": "Unsloth",
+          "version": null
+        },
+        "measurements": {
+          "peakVramMiB": 14817.0,
+          "loss": null
+        },
+        "evidence": {
+          "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
+          "dataset": "benchmarks/llm-and-training/extracted.json"
+        },
+        "recommendation": {
+          "tier": "viable",
+          "reason": "Completed fine-tune with measured peak memory.",
+          "caveats": [
+            "Loss is training loss, not a downstream quality score."
+          ]
+        },
+        "limitations": []
+      }
+    ],
+    "failures": [
+      {
+        "id": "vllm-inkling",
+        "model": "Inkling-2-Mini",
+        "engine": "vLLM",
+        "status": "measured_failure",
+        "stage": "model validation",
+        "cause": "Inkling support is vLLM nightly and needs SM80+; the T4 is SM75.",
+        "resolution": "Do not retry on a T4. Use llama.cpp instead.",
+        "workaround": false,
+        "evidence": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "ollama-inkling",
+        "model": "Inkling-2-Mini",
+        "engine": "Ollama",
+        "status": "measured_failure",
+        "stage": "model load",
+        "cause": "Ollama's bundled runner does not know the 'inkling2_loop' architecture.",
+        "resolution": "Do not retry until Ollama ships the architecture.",
+        "workaround": false,
+        "evidence": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "sglang-inkling",
+        "model": "Inkling-2-Mini",
+        "engine": "SGLang",
+        "status": "measured_failure",
+        "stage": "install",
+        "cause": "No wheel for Python 3.13 and CUDA 13 on this VM.",
+        "resolution": "Not worth pinning an older Python just for this test.",
+        "workaround": false,
+        "evidence": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "inkling-ap-iq2xxs",
+        "model": "Inkling-2-Mini AP-IQ2_XXS",
+        "engine": "llama.cpp b12858",
+        "status": "measured_failure",
+        "stage": "model load",
+        "cause": "The file holds NVFP4 expert tensors with no weight scale; 'blk.5.ffn_down_exps.scale' is missing.",
+        "resolution": "Pick a different quant; this file does not load.",
+        "workaround": false,
+        "evidence": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "inkling-4bit-split",
+        "model": "Inkling-2-Mini 4-8 bit files",
+        "engine": "llama.cpp",
+        "status": "measured_failure",
+        "stage": "model split",
+        "cause": "The architecture has no cross-GPU split: -sm tensor is missing, -sm row is unsupported.",
+        "resolution": "Do not plan a two-card Inkling run. A GPU+CPU hybrid falls to 1.9-2.4 tok/s.",
+        "workaround": false,
+        "evidence": "benchmarks/inkling-2-mini/docs/QUANT-INVENTORY.md"
+      },
+      {
+        "id": "inkling-vision-iq3s",
+        "model": "Inkling-2-Mini AD-IQ3_S + vision",
+        "engine": "llama.cpp",
+        "status": "measured_failure",
+        "stage": "image encode",
+        "cause": "Out of memory during image encode at 14.5 GB on one card.",
+        "resolution": "Use AD-IQ2_M plus the projector instead.",
+        "workaround": false,
+        "evidence": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "inkling-vision-hybrid",
+        "model": "Inkling-2-Mini UD-Q4_K_XL hybrid + vision",
+        "engine": "llama.cpp",
+        "status": "measured_failure",
+        "stage": "context creation",
+        "cause": "Context creation runs out of memory because the file is split to CPU.",
+        "resolution": "Not viable with the hybrid fallback.",
+        "workaround": false,
+        "evidence": "benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "h3-32b-encoder",
+        "model": "MiniMax-H3-Image with Qwen3-VL-32B encoder",
+        "engine": "stable-diffusion.cpp",
+        "status": "measured_failure",
+        "stage": "tensor load",
+        "cause": "Host-RAM OOM (SIGKILL): 18.2 GB encoder plus 13.6 GB DiT exceeds 31 GiB.",
+        "resolution": "Use the 4B text encoder; the 32B encoder cannot fit this box.",
+        "workaround": false,
+        "evidence": "benchmarks/minimax-h3-image/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "ltx13b-storage",
+        "model": "LTX-Video 13B distilled NF4",
+        "engine": "diffusers",
+        "status": "abandoned",
+        "stage": "download",
+        "cause": "The writable layer hit its quota after 57 GB of a 93 GB download.",
+        "resolution": "Needs a session with a larger writable disk before it can be measured.",
+        "workaround": true,
+        "evidence": "benchmarks/video-generation/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "ltx-two-process",
+        "model": "Two LTX-Video 2B processes, one per card",
+        "engine": "diffusers",
+        "status": "measured_failure",
+        "stage": "run",
+        "cause": "Each process needs about 20 GB of host RAM; two copies exceed 31 GiB.",
+        "resolution": "Run one process. The second card does not help without model sharding.",
+        "workaround": false,
+        "evidence": "benchmarks/video-generation/docs/BENCHMARK-RESULTS.md"
+      },
+      {
+        "id": "unsloth-transformers-oom",
+        "model": "8B QLoRA via transformers with Unsloth blocked",
+        "engine": "transformers Trainer",
+        "status": "measured_failure",
+        "stage": "training step",
+        "cause": "Peak memory reached 14.8 GB and the run was killed.",
+        "resolution": "Use the Unsloth path, which peaks at 7.1 GB.",
+        "workaround": false,
+        "evidence": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md"
+      },
+      {
+        "id": "kromoss-not-run",
+        "model": "Kromoss MOSS-Image 5B",
+        "engine": "ComfyUI / diffusers",
+        "status": "planned",
+        "stage": "download",
+        "cause": "The sweep was aborted during the first weight download; no result row exists.",
+        "resolution": "Planned, not measured. Do not treat it as a result.",
+        "workaround": false,
+        "evidence": "benchmarks/kromoss/AGENTS.md"
+      },
+      {
+        "id": "longcat-storage",
+        "model": "LongCat-Video-Avatar 1.6",
+        "engine": "n/a",
+        "status": "abandoned",
+        "stage": "download",
+        "cause": "The writable overlay (~96 GB) is smaller than the ~112 GB both-repo download.",
+        "resolution": "Needs a larger disk before any generation can be measured.",
+        "workaround": true,
+        "evidence": "benchmarks/longcat-video-avatar/AGENTS.md"
+      },
+      {
+        "id": "comfyui-h3",
+        "model": "MiniMax-H3 in ComfyUI",
+        "engine": "ComfyUI",
+        "status": "abandoned",
+        "stage": "workflow setup",
+        "cause": "Needs a GGUF-aware workflow and a nonstandard encoder; no run completed.",
+        "resolution": "Use stable-diffusion.cpp for H3 instead.",
+        "workaround": false,
+        "evidence": "benchmarks/llm-and-training/extracted.json"
+      }
+    ]
+  },
   "agentConcurrency": [
     {
       "agents": 1.0,

@@ -158,6 +158,8 @@ llms_text = f"""# T4-Bench
 - Fastest warm video clip: {video_names.get(top_video['model'], top_video['model'])} at {fmt(top_video['perClip'])} s per {top_video['frames']}-frame clip, {round(top_video['peakVramMiB']/1024,1)} GB VRAM.
 - Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
 - Leanest fine-tuning result: Unsloth NF4 at 7.1 GB peak versus 14.9 GB for stock transformers.
+- Workload finder: https://t4b.sdad.pro/#find ranks only measured configurations by task, card count, context and priority. It returns "no measured match" rather than an estimate.
+- Measured failures on this box: vLLM Inkling needs SM80+, Ollama cannot load inkling2_loop, Inkling 4-bit files have no cross-GPU split, MiniMax-H3 with the 32B text encoder runs out of host RAM, LTX-13B hit the storage quota, and two LTX processes exhausted host RAM.
 
 ## Chat and coding models
 
@@ -226,6 +228,8 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 ## Links
 
 - Site: https://t4b.sdad.pro/
+- Workload finder: https://t4b.sdad.pro/#find
+- Failures and limits: https://t4b.sdad.pro/#avoid
 - Chat: https://t4b.sdad.pro/#chat
 - Spark: https://t4b.sdad.pro/#agents
 - Ternary 27B: https://t4b.sdad.pro/#ternary
@@ -242,6 +246,34 @@ sections.append(("Inference engines on 2x T4", ["#", "Engine", "Status", "Best m
 sections.append(("Fine-tuning engines on 2x T4", ["#", "Engine", "Status", "Best measured", "What it ran"],
     [[e["rank"], e["engine"], e["status"], e["best"] if e["best"] else "n/a", e["runs"]]
      for e in D["engines"]["finetuning"]]))
+
+IDX = D.get("index") or {}
+_KEYS = ["decodeTokS", "imagesPerHour", "secondsPerClip", "secondsPerImageChat",
+         "secondsPerImage", "peakVramMiB", "loss", "agentPassed"]
+_UNITS = {"decodeTokS": " tok/s", "imagesPerHour": " img/h", "secondsPerClip": " s/clip",
+          "secondsPerImageChat": " s/image chat", "secondsPerImage": " s/image",
+          "peakVramMiB": " MiB peak", "loss": " loss", "agentPassed": " agent tasks"}
+
+
+def index_metric(r):
+    m = r["measurements"]
+    for k in _KEYS:
+        if m.get(k) is not None:
+            if k == "agentPassed":
+                return f"{m[k]}/{m.get('agentTotal', '?')} agent tasks"
+            return f"{m[k]}{_UNITS[k]}"
+    return "n/a"
+
+
+if IDX:
+    sections.append(("Measured configurations (canonical index)",
+        ["ID", "Name", "Tasks", "Cards", "Status", "Protocol", "Key result"],
+        [[r["id"], r["name"], ", ".join(r["tasks"]), r["gpus"], r["status"],
+          r["protocol"], index_metric(r)] for r in IDX["records"]]))
+    sections.append(("Failures and abandoned runs",
+        ["Model", "Engine", "Stage", "Status", "Cause", "Retry?"],
+        [[f["model"], f["engine"], f["stage"], f["status"], f["cause"], f["resolution"]]
+         for f in IDX["failures"]]))
 
 html_parts = ["""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
