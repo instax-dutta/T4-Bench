@@ -24,9 +24,10 @@ numbers, and a speed-versus-memory map of the chat models.
 - **Language:** define the measurement in the section lead. "Reply speed"
   means generated tokens per second. "Prompt speed" means reading the
   input. "One card" means 15 GB. No unexplained acronyms in the headline.
-- **Density:** readable report density. Long tables move into a native
-  `<details>` disclosure; the visible page keeps one chart, one short
-  interpretation and the decision.
+- **Density:** readable report density. Long narrative tables move into a
+  native `<details>` disclosure; the visible page keeps one chart, one short
+  interpretation and the decision. The workbench tables are the working
+  surface and stay visible behind their filters.
 - **Motion:** only chart bars growing once on load and normal hover/focus
   feedback. No video, no scroll hijack, no autoplay. Reduced motion is a
   full static fallback.

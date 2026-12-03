@@ -41,7 +41,7 @@ benchmarks/
   inkling-2-mini/       Inkling-2-Mini engine-x-quant sweep, measured
   kromoss/              queued: staged image-model sweep, not yet run
   media/               generated images and videos from the original runs
-website/               static site, canonical index, finder, failure registry, GEO assets
+website/               static site, workbench, canonical index, failure registry, GEO assets
 scripts/               extraction and verification tools
 docs/                  cross-project index
 GEO-AUDIT-REPORT.md    generative-engine-optimization audit
@@ -57,7 +57,7 @@ python3 -m http.server 8000
 # open http://127.0.0.1:8000/
 ```
 
-No build step, framework, web fonts or chart library. Charts are HTML/CSS/JS; animations are pre-rendered diagrams wrapped in an `<mx-clip>` web component.
+No build step, framework, web fonts or chart library. Charts are HTML/CSS/JS and inline SVG, with no video or animation runtime.
 
 ## Regenerate data
 

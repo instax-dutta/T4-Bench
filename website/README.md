@@ -1,8 +1,9 @@
 # Benchmark Atlas website
 
 A static, dependency-free decision aid and benchmark log for the Kaggle 2x T4
-machine. A workload finder ranks only measured configurations; charts and
-tables hold the evidence.
+machine. A workload finder ranks only measured configurations, and a workbench
+adds an explorer, comparison, scaling lab and session planner; charts and tables
+hold the evidence.
 
 ## Open it
 Open `index.html` directly, or serve the folder with any static server:
@@ -49,7 +50,7 @@ and the numbers cannot drift.
 - Horizontal bars: reply speed, prompt speed, image throughput, training
   memory, H3 precision and the one-vs-two-T4 comparison.
 - Scatter: model speed against graphics memory, with the 15 GB card line.
-- Ternary Bonsai 2.5: one-card and two-card speed, 100K/262K context, MTP draft bars and the vision/long-horizon results.
+- Bonsai 2.5 27B: one-card and two-card speed, 100K/262K context, MTP draft bars and the vision/long-horizon results.
 - Log-scale bars: video seconds per clip, because the range is 27.6 s to
   1053 s.
 - Task matrix: pass/fail across the three Spark agent tasks.
@@ -71,8 +72,8 @@ removed with the last animated assets.
 ## Interaction and accessibility
 - Native `<details>` disclosures keep the long tables out of the first
   read while preserving every row; the quick answers use the same pattern.
-- The desktop nav groups chapters under Language and Reliability; below
-  920 px it becomes one scrollable menu.
+- The desktop nav groups chapters under Tools, Language and Reliability;
+  below 920 px it becomes one scrollable menu.
 - Charts expose `role="img"` and an aria-label; the tables are the
   screen-reader-friendly source of record.
 - `prefers-reduced-motion` disables bar transitions and smooth scrolling.
@@ -80,6 +81,6 @@ removed with the last animated assets.
   light-only chart colours.
 
 ## Evidence
-`shots/` holds the latest desktop light, desktop dark and mobile captures
-plus `report.json` with console errors, failed requests and overflow
+`shots/` holds the latest desktop light, desktop dark, workbench and mobile
+captures plus `report.json` with console errors, failed requests and overflow
 checks. Design decisions are in `docs/DESIGN.md`.

@@ -78,6 +78,8 @@ Default section order:
 
 When the user requests a durable behavior change, record it here or in the relevant child AGENTS.md
 
+- Documentation is sealed between work runs. Close each run with a doc pass over the changed paths, then reopen the affected AGENTS.md files at the start of the next run. Last seal: 2026-12-03.
+
 ## Child DOX Index
 
 - `benchmarks/AGENTS.md` - the preserved benchmark projects plus pending/queued staging folders and the compressed media archive, sorted by subject

@@ -20,8 +20,8 @@ Static decision aid and benchmark log: a workload finder and workbench over a ca
 - Planner per-run costs come from measured fields. State what each estimate excludes; never present a planner total as a benchmark.
 - No runtime dependencies, web fonts or chart libraries.
 - No video, autoplay clips or poster frames. Charts are DOM or inline SVG and must stay readable without animation.
-- Every chart has an equivalent `<details>` table.
-- Long tables stay behind a native disclosure; the visible section keeps one chart and one plain-language interpretation.
+- Every narrative chart has an equivalent `<details>` table. Workbench tables are the interface itself.
+- Long narrative tables stay behind a native disclosure; the visible section keeps one chart and one plain-language interpretation. The explorer is intentionally visible so it can be filtered.
 
 ## Work Guidance
 - Keep the cool-paper, ink and signal-vermillion palette; avoid gradients, glow, glass and stacked decorative cards.
