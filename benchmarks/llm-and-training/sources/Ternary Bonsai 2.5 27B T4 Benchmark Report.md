@@ -75,6 +75,42 @@ Same two multi-file tasks as the Inkling pass: a `parse_range` off-by-one and a 
 
 PTQ1_0 finishes the same tasks in about **57% of the wall time**.
 
+## MTP speculative decoding
+
+The MTP head is a decode win, not a prefill win. Fixed code prompt, 16K context, one T4.
+
+| File | Mode | Prompt tok/s | Decode tok/s | Wall | Drafts accepted |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| PTQ1_0 | off | 103.42 | 31.34 | 8.7 s | n/a |
+| PTQ1_0 | MTP | 57.70 | **52.92** | 5.7 s | 182 / 219 |
+| Q2_0 | MTP | 48.61 | 27.74 | 10.3 s | 182 / 219 |
+
+PTQ1_0 gains **1.69x decode** with MTP. The plain PTQ1_0 file is still the better choice when prompt reading dominates. Q2_0 MTP is slower than plain PTQ1_0, so it is not the pick on this card.
+
+## Vision
+
+`Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf`, 4096 context, one T4, same image prompt.
+
+| File | Seconds per image chat | Decode tok/s |
+| :--- | ---: | ---: |
+| PTQ1_0 + Q8 mmproj | **21.8 s** | 28.26 |
+| Q2_0 + Q8 mmproj | 63.6 s | 14.17 |
+
+The vision path works on the T4. PTQ1_0 is about 2.9x faster end to end.
+
+## Long-horizon coding
+
+Two multi-file tasks at 64K context, up to 12 turns, same tools as the Inkling agent test.
+
+| Task | File | Pass | Turns | Wall |
+| :--- | :--- | :--- | ---: | ---: |
+| Text-stats repair (two source files, punctuation, ordering, summary) | Q2_0 | yes | 6 | 69.9 s |
+| Text-stats repair | PTQ1_0 | yes | 7 | 42.9 s |
+| LRU cache from scratch | Q2_0 | yes | 5 | 28.9 s |
+| LRU cache from scratch | PTQ1_0 | yes | 6 | 21.4 s |
+
+Both files complete both tasks. PTQ1_0 is 1.6x faster in wall time.
+
 ## Spark side measurement
 
 The chat table previously had Spark-X2.5-1.7B prompt speed as `n/a`. Measured on the same VM with the official Q4_K_M GGUF and llama.cpp b12858:
@@ -92,4 +128,7 @@ That is a prompt-reading result, not a thinking-mode chat result. The existing S
 - **Best stock file:** `Q2_0`, 15.8 tok/s, 7.15 GiB, 100K context on one card. Use llama.cpp b11556 or newer.
 - **262K:** both files load on 2x T4; Q2_0 uses 25.8 GB total, PTQ1_0 24.3 GB.
 - **Agent use:** both pass the same two tasks; PTQ1_0 is much faster.
-- **Not tested:** MTP speculative decoding, vision `mmproj`, and long-horizon SWE tasks. The model card's MTP and vision claims remain vendor claims for now.
+- **MTP:** PTQ1_0 decode rises from 31.34 to 52.92 tok/s (1.69x), but prompt speed drops from 103.42 to 57.70 on the short code prompt.
+- **Vision:** PTQ1_0 + Q8 mmproj answers an image chat in 21.8 s; Q2_0 takes 63.6 s.
+- **Long-horizon:** both files pass a two-file text-stats repair and an LRU-cache task. PTQ1_0 is 1.6x faster in wall time.
+- **Not tested:** full SWE-bench or Terminal-Bench suites, and long-running opencode sessions. The model card's benchmark claims remain vendor claims.

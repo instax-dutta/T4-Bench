@@ -198,7 +198,8 @@ def vision(gguf, quant, mmproj, ctx=4096):
            "--ctx-size", str(ctx), "-b", "1024", "-ub", "512", "-np", "1",
            "-ngl", "99", "-sm", "none", "--host", "127.0.0.1",
            "--port", str(port), "--chat-template-kwargs",
-           '{"reasoning_effort":"none"}', "--no-warmup", "--metrics"]
+           json.dumps({"reasoning_effort": os.environ.get("BENCH_REASONING", "none")}),
+           "--no-warmup", "--metrics"]
     stop, peaks = sampler()
     proc = subprocess.Popen(cmd, env=ENV, stdout=open(log, "w"),
                             stderr=subprocess.STDOUT)

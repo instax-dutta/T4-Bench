@@ -49,6 +49,14 @@ sections.append(("Bonsai 2.5 27B throughput", ["Model", "Runtime", "512", "4K", 
       round(f["peak1gpuMiB"]/1024, 1), f["agent"]] for f in D["bonsai25"]["files"]]))
 sections.append(("Bonsai 2.5 27B context", ["Model", "Cards", "Context", "VRAM", "Result"],
     [[r["model"], r["cards"], r["context"], r["vram"], r["result"]] for r in D["bonsai25"]["context"]]))
+sections.append(("Bonsai 2.5 27B MTP", ["Model", "Mode", "Prompt tok/s", "Decode tok/s", "Wall s", "Drafts", "Accepted"],
+    [[r["model"], r["mode"], r["prefill"], r["decode"], r["wall"], r["draft"] or "n/a", r["accepted"] or "n/a"]
+     for r in D["bonsai25"]["mtp"]]))
+sections.append(("Bonsai 2.5 27B vision", ["Model", "Seconds per image chat", "Decode tok/s"],
+    [[r["model"], r["wall"], r["decode"]] for r in D["bonsai25"]["vision"]]))
+sections.append(("Bonsai 2.5 27B long-horizon", ["Task", "Model", "Pass", "Turns", "Wall s"],
+    [[r["task"], r["model"], "yes" if r["pass"] else "no", r["turns"], r["wall"]]
+     for r in D["bonsai25"]["swe"]]))
 sections.append(("Fine-tuning", ["Method", "Result", "Peak GB", "Loss"],
     [[r["arm"].replace("`", ""), r["result"], round(r["peakMiB"] / 1024, 1),
       r["loss"] if r["loss"] is not None else "—"] for r in D["fineTuning"]["results"]]))
@@ -178,6 +186,9 @@ This is the other model with enough comparison data for its own section: two new
 - One-card context: Q2_0 102,400 tokens at 13.7 GB; PTQ1_0 102,400 at 12.2 GB.
 - Two-card context: Q2_0 262,144 at 25.8 GB total; PTQ1_0 262,144 at 24.3 GB total.
 - Agent smoke test: both files passed 2/2 tasks. The old Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two.
+- MTP: PTQ1_0 rises from 31.34 to 52.92 tok/s decode (1.69x), with 182 of 219 drafts accepted. Q2_0 MTP is 27.74 tok/s. Prompt speed falls from 103.42 to 57.70 on the short prompt.
+- Vision: PTQ1_0 + Q8 mmproj answers an image chat in 21.8 s; Q2_0 takes 63.6 s.
+- Long-horizon: both files pass a multi-file text-stats repair and an LRU-cache implementation. PTQ1_0 takes 42.9 + 21.4 s; Q2_0 takes 69.9 + 28.9 s.
 
 {md_table(["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM", "Agent"],
     [[f["name"], f["runtime"], f["decode512"], f["decode4k"], f["decode16k"], f["decode32k"], f["decode64k"], round(f["peak1gpuMiB"]/1024, 1), f["agent"]] for f in D["bonsai25"]["files"]])}

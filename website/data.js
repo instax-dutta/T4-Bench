@@ -669,7 +669,7 @@ window.BENCH_DATA = {
         "prefill64k": 217.01,
         "decode64k": 14.84,
         "peak1gpuMiB": 12051,
-        "agent": "2/2",
+        "agent": "4/2",
         "dual": {
           "prefill512": 351.48,
           "decode512": 22.37
@@ -691,7 +691,7 @@ window.BENCH_DATA = {
         "prefill64k": 219.36,
         "decode64k": 28.16,
         "peak1gpuMiB": 10525,
-        "agent": "2/2",
+        "agent": "4/2",
         "dual": {
           "prefill512": 305.07,
           "decode512": 34.46
@@ -745,11 +745,91 @@ window.BENCH_DATA = {
     "agent": [
       {
         "model": "Bonsai 2.5 Q2_0",
-        "pass": "2/2"
+        "pass": "4/2"
       },
       {
         "model": "Bonsai 2.5 PTQ1_0",
-        "pass": "2/2"
+        "pass": "4/2"
+      }
+    ],
+    "mtp": [
+      {
+        "model": "PTQ1_0",
+        "mode": "off",
+        "prefill": 103.42266983553728,
+        "decode": 31.339136030408056,
+        "wall": 8.7,
+        "draft": null,
+        "accepted": null,
+        "note": "mode=off draft= accepted="
+      },
+      {
+        "model": "PTQ1_0",
+        "mode": "on",
+        "prefill": 57.70280516417024,
+        "decode": 52.91722272983558,
+        "wall": 5.7,
+        "draft": 219,
+        "accepted": 182,
+        "note": "mode=mtp draft=219 accepted=182"
+      },
+      {
+        "model": "Q2_0",
+        "mode": "on",
+        "prefill": 48.610658761925414,
+        "decode": 27.736010608860905,
+        "wall": 10.3,
+        "draft": 219,
+        "accepted": 182,
+        "note": "mode=mtp draft=219 accepted=182"
+      }
+    ],
+    "vision": [
+      {
+        "model": "PTQ1_0",
+        "wall": 21.8,
+        "decode": 28.257446647856163,
+        "prompt": 212.5700568253405
+      },
+      {
+        "model": "Q2_0",
+        "wall": 63.6,
+        "decode": 14.169721674145647,
+        "prompt": 68.87934769721008
+      }
+    ],
+    "swe": [
+      {
+        "task": "textstats_multifile",
+        "model": "PTQ1_0",
+        "pass": true,
+        "turns": 7,
+        "wall": 42.9,
+        "tools": 9.0
+      },
+      {
+        "task": "lru_cache",
+        "model": "PTQ1_0",
+        "pass": true,
+        "turns": 6,
+        "wall": 21.4,
+        "tools": 6.0
+      },
+      {
+        "task": "textstats_multifile",
+        "model": "Q2_0",
+        "pass": true,
+        "turns": 6,
+        "wall": 69.9,
+        "tools": 8.0
+      },
+      {
+        "task": "lru_cache",
+        "model": "Q2_0",
+        "pass": true,
+        "turns": 5,
+        "wall": 28.9,
+        "tools": 5.0
       }
     ]
   },

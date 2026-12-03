@@ -90,8 +90,8 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 ## Bonsai 2.5 27B throughput
 | Model | Runtime | 512 | 4K | 16K | 32K | 64K | Peak VRAM | Agent |
 |---|---|---|---|---|---|---|---|---|
-| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 2/2 |
-| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 2/2 |
+| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 4/2 |
+| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 4/2 |
 
 ## Bonsai 2.5 27B context
 | Model | Cards | Context | VRAM | Result |
@@ -100,6 +100,27 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | Bonsai 2.5 PTQ1_0 | 1 T4 | 102,400 | 12.2 GB total | loaded and answered |
 | Bonsai 2.5 Q2_0 | 2 T4s | 262,144 | 25.8 GB total | loaded and answered |
 | Bonsai 2.5 PTQ1_0 | 2 T4s | 262,144 | 24.3 GB total | loaded and answered |
+
+## Bonsai 2.5 27B MTP
+| Model | Mode | Prompt tok/s | Decode tok/s | Wall s | Drafts | Accepted |
+|---|---|---|---|---|---|---|
+| PTQ1_0 | off | 103.42266983553728 | 31.339136030408056 | 8.7 | n/a | n/a |
+| PTQ1_0 | on | 57.70280516417024 | 52.91722272983558 | 5.7 | 219 | 182 |
+| Q2_0 | on | 48.610658761925414 | 27.736010608860905 | 10.3 | 219 | 182 |
+
+## Bonsai 2.5 27B vision
+| Model | Seconds per image chat | Decode tok/s |
+|---|---|---|
+| PTQ1_0 | 21.8 | 28.257446647856163 |
+| Q2_0 | 63.6 | 14.169721674145647 |
+
+## Bonsai 2.5 27B long-horizon
+| Task | Model | Pass | Turns | Wall s |
+|---|---|---|---|---|
+| textstats_multifile | PTQ1_0 | yes | 7 | 42.9 |
+| lru_cache | PTQ1_0 | yes | 6 | 21.4 |
+| textstats_multifile | Q2_0 | yes | 6 | 69.9 |
+| lru_cache | Q2_0 | yes | 5 | 28.9 |
 
 ## Fine-tuning
 | Method | Result | Peak GB | Loss |

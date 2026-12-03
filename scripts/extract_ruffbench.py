@@ -156,12 +156,36 @@ if BONSAI25_CSV.exists():
                 "vram": f"{int(nrow(r, 'peak_gpu0_mib'))/1024 + (int(nrow(r, 'peak_gpu1_mib'))/1024 if r['gpus'] == '2' else 0):.1f} GB total",
                 "result": r["note"]
             })
+    mtp = []
+    vision = []
+    swe = []
+    for r in raw:
+        note = r.get("note", "")
+        if r["engine"] == "llama.cpp-mtp":
+            mtp.append({
+                "model": "Q2_0" if "q2" in r["quant"] else "PTQ1_0",
+                "mode": "on" if r["quant"].endswith("mtp") else "off",
+                "prefill": nrow(r, "prompt_tok_s"), "decode": nrow(r, "decode_tok_s"),
+                "wall": nrow(r, "wall_s"),
+                "draft": int(re.search(r"draft=(\d+)", note).group(1)) if re.search(r"draft=(\d+)", note) else None,
+                "accepted": int(re.search(r"accepted=(\d+)", note).group(1)) if re.search(r"accepted=(\d+)", note) else None,
+                "note": note
+            })
+        elif r["engine"] == "llama.cpp-vision":
+            vision.append({"model": "Q2_0" if "q2" in r["quant"] else "PTQ1_0",
+                           "wall": nrow(r, "wall_s"), "decode": nrow(r, "decode_tok_s"),
+                           "prompt": nrow(r, "prompt_tok_s")})
+        elif r["engine"] == "llama.cpp-agent" and r["quant"] in ("textstats_multifile", "lru_cache"):
+            swe.append({"task": r["quant"], "model": "Q2_0" if "q2" in note else "PTQ1_0",
+                        "pass": "pass=yes" in note, "turns": int(num(note.split("turns=")[1])) if "turns=" in note else None,
+                        "wall": nrow(r, "wall_s"), "tools": nrow(r, "tool_calls")})
     bonsai25 = {
         "files": [q2, ptq],
         "dual": [{"id": "q2", "name": q2["name"], "prefill512": q2["dual"]["prefill512"], "decode512": q2["dual"]["decode512"]},
                  {"id": "ptq", "name": ptq["name"], "prefill512": ptq["dual"]["prefill512"], "decode512": ptq["dual"]["decode512"]}],
         "context": ctx,
-        "agent": [{"model": q2["name"], "pass": q2["agent"]}, {"model": ptq["name"], "pass": ptq["agent"]}]
+        "agent": [{"model": q2["name"], "pass": q2["agent"]}, {"model": ptq["name"], "pass": ptq["agent"]}],
+        "mtp": mtp, "vision": vision, "swe": swe
     }
     spark_row = next((r for r in raw if r["engine"] == "llama.cpp" and r["quant"] == "spark-1.7b-q4" and r["pp"] == "512"), None)
     if spark_row:

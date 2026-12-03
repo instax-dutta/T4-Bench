@@ -402,6 +402,20 @@
         num(f.decode32k, 2), num(f.decode64k, 2),
         num(f.peak1gpuMiB / 1024, 1) + " GB", f.agent]));
 
+    const mtp = b.mtp;
+    barChart("#mtp-bars", [
+      { label: "PTQ1_0 plain", sub: "no draft", value: mtp[0].decode, display: num(mtp[0].decode, 1) + " tok/s", color: "var(--muted)" },
+      { label: "PTQ1_0 MTP", sub: "3 drafts, p 0.1", value: mtp[1].decode, display: num(mtp[1].decode, 1) + " tok/s", color: "var(--accent)" },
+      { label: "Q2_0 MTP", sub: "stock file in fork", value: mtp[2].decode, display: num(mtp[2].decode, 1) + " tok/s", color: "var(--ink-2)" }
+    ], { max: 60, unit: "tok/s", label: "MTP draft decode speed" });
+
+    const extra = [];
+    b.vision.forEach(v => extra.push(["Vision chat", "Bonsai 2.5 " + v.model,
+      "pass", num(v.wall, 1) + " s · " + num(v.decode, 1) + " tok/s"]));
+    b.swe.forEach(x => extra.push([x.task.replace(/_/g, " "), "Bonsai 2.5 " + x.model,
+      x.pass ? "pass" : "fail", num(x.wall, 1) + " s · " + x.turns + " turns"]));
+    table("#bonsai25-extra", ["Test", "Model", "Result", "Time"], extra);
+
     table("#ternary-pack-table",
       ["Cards", "Packing", "Prompt tok/s", "Reply tok/s"],
       D.ternary.singleT4.map(r => ["One T4", r.packing, r.pp512, r.tg128])

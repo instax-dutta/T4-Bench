@@ -71,6 +71,87 @@ TASKS = [
     },
 ]
 
+HARD_TASKS = [
+    {
+        "name": "textstats_multifile",
+        "max_turns": 12,
+        "files": {
+            "src/textstats.py": (
+                "def word_count(text):\n"
+                "    return len(text.split())\n"
+                "\n"
+                "def top_words(text, n=3):\n"
+                "    counts = {}\n"
+                "    for word in text.lower().split():\n"
+                "        counts[word] = counts.get(word, 0) + 1\n"
+                "    return sorted(counts.items(), key=lambda item: item[1])[:n]\n"
+            ),
+            "src/report.py": (
+                "from src.textstats import word_count, top_words\n"
+                "\n"
+                "def summarize(text):\n"
+                "    return {\n"
+                "        'words': word_count(text),\n"
+                "        'top': top_words(text, 5)[:2],\n"
+                "    }\n"
+            ),
+            "test_task.py": (
+                "from src.textstats import word_count, top_words\n"
+                "from src.report import summarize\n"
+                "assert word_count('') == 0\n"
+                "assert word_count('one two  three') == 3\n"
+                "assert top_words('a b b c c c') == [('c', 3), ('b', 2), ('a', 1)]\n"
+                "assert top_words('Hello, hello! world') == [('hello', 2), ('world', 1)]\n"
+                "assert summarize('a b b') == {'words': 3, 'top': [('b', 2), ('a', 1)]}\n"
+                "assert summarize('') == {'words': 0, 'top': []}\n"
+                "print('PASS')\n"
+            ),
+        },
+        "prompt": (
+            "This small text-report package has multiple failing tests. Read both "
+            "source files and the test, fix the word counting, punctuation handling, "
+            "ordering, and the report summary. Do not edit test_task.py. "
+            "Run the test and reply DONE when it passes."
+        ),
+    },
+    {
+        "name": "lru_cache",
+        "max_turns": 12,
+        "files": {
+            "src/cache.py": (
+                "class LRUCache:\n"
+                "    def __init__(self, capacity):\n"
+                "        self.capacity = capacity\n"
+                "\n"
+                "    def get(self, key):\n"
+                "        raise NotImplementedError\n"
+                "\n"
+                "    def put(self, key, value):\n"
+                "        raise NotImplementedError\n"
+            ),
+            "test_task.py": (
+                "from src.cache import LRUCache\n"
+                "cache = LRUCache(2)\n"
+                "cache.put(1, 1)\n"
+                "cache.put(2, 2)\n"
+                "assert cache.get(1) == 1\n"
+                "cache.put(3, 3)\n"
+                "assert cache.get(2) is None\n"
+                "cache.put(4, 4)\n"
+                "assert cache.get(1) is None\n"
+                "assert cache.get(3) == 3\n"
+                "assert cache.get(4) == 4\n"
+                "print('PASS')\n"
+            ),
+        },
+        "prompt": (
+            "Implement an LRU cache in src/cache.py. It needs a capacity, get(key) "
+            "returning None when missing, and put(key, value) that evicts the least "
+            "recently used entry. Do not edit test_task.py. Run the test and reply DONE."
+        ),
+    },
+]
+
 TOOLS = [
     {"type": "function", "function": {
         "name": "list_dir",
@@ -148,7 +229,7 @@ def run_task(root, task, port, ctx, kv):
     prompt_ms = 0
     output_ms = 0
     t0 = time.time()
-    for turn in range(8):
+    for turn in range(task.get("max_turns", 8)):
         turns = turn + 1
         body = {"model": "inkling-2-mini", "messages": messages,
                 "tools": TOOLS, "tool_choice": "auto",
@@ -230,7 +311,8 @@ def main():
             bo.row(engine="llama.cpp-agent", quant="server", gpus=1, ctx=ctx,
                    exit_code=1, note=f"model={label} server failed to start")
             return
-        for task in TASKS:
+        tasks = HARD_TASKS if os.environ.get("BENCH_TASK_SET") == "hard" else TASKS
+        for task in tasks:
             task["label"] = label
             root = tempfile.mkdtemp(prefix="inkling-agent-")
             try:

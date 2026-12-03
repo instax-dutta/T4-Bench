@@ -1,0 +1,42 @@
+0.00.335.184 I srv  llama_server: initializing ...
+0.00.335.209 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.335.849 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.338.221 I srv    load_model: loading model '/workspace/weights/models/Ternary-Bonsai-2.5-27B-PTQ1_0.gguf'
+0.04.605.585 I cmn          init: llama threadpool init, n_threads = 2
+0.04.609.287 W load_hparams: Qwen-VL models require at minimum 1024 image tokens to function correctly on grounding tasks
+0.04.609.304 W load_hparams: if you encounter problems with accuracy, try adding --image-min-tokens 1024
+0.04.609.305 W load_hparams: more info: https://github.com/ggml-org/llama.cpp/issues/16842
+
+0.04.997.338 I srv    load_model: loaded multimodal model, '/workspace/weights/models/Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf'
+0.05.199.486 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 4096, kv_unified = 'false'
+0.05.206.760 W srv          init: chat template supports preserving reasoning, it is enabled by default (may use more tokens, disable via --no-reasoning-preserve)
+0.05.206.884 I srv  server_run_i: model loaded
+0.05.206.915 I srv  server_on_li: listening on http://127.0.0.1:8097
+0.06.696.370 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.06.696.549 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.11.677.023 W find_slot: non-consecutive token position 4 after 3 for sequence 0 with 512 new tokens
+0.11.677.066 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.11.678.023 W find_slot: non-consecutive token position 4 after 3 for sequence 0 with 512 new tokens
+0.12.565.780 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.14.265.548 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.14.265.561 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.14.266.430 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.15.945.663 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.17.683.581 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.17.683.594 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.17.684.570 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.19.392.802 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.21.152.212 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.21.152.238 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 431 new tokens
+0.21.153.157 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 512 new tokens
+0.22.898.970 W find_slot: non-consecutive token position 4 after 4 for sequence 0 with 431 new tokens
+0.24.586.177 W find_slot: non-consecutive token position 87 after 4 for sequence 0 with 11 new tokens
+0.24.586.241 W find_slot: non-consecutive token position 87 after 4 for sequence 0 with 11 new tokens
+0.25.469.252 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4030, progress = 1.00, t =  18.77 s / 214.67 tokens per second
+0.27.832.705 I slot print_timing: id  0 | task 0 | prompt eval time =   18977.27 ms /  4034 tokens (    4.70 ms per token,   212.57 tokens per second)
+0.27.832.713 I slot print_timing: id  0 | task 0 |        eval time =    2158.72 ms /    62 tokens (   35.39 ms per token,    28.26 tokens per second)
+0.27.832.715 I slot print_timing: id  0 | task 0 |       total time =   21136.00 ms /  4096 tokens
+0.27.832.724 I slot print_timing: id  0 | task 0 |    graphs reused =         60
+0.27.832.724 I slot print_timing: id  0 | task 0 |   graph reallocs =          7    /     0        (same size) / (changed size)
+0.27.832.795 I slot      release: id  0 | task 0 | stop processing: n_tokens = 4095, truncated = 1
+0.27.841.096 I srv    operator(): operator(): cleaning up before exit...

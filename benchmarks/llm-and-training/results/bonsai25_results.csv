@@ -21,3 +21,12 @@ llama.cpp-context,bonsai25-q2,,,2,262144,9.8,,,13129,13269,,0,loaded and answere
 llama.cpp-context,bonsai25-ptq,,,2,262144,9.5,,,12381,12503,,0,loaded and answered
 llama.cpp,bonsai25-q2,512,128,2,auto,27.1,351.48 ± 0.29,22.37 ± 0.19,3947,4477,,0,target_ctx=262144
 llama.cpp,bonsai25-ptq,512,128,2,auto,21.4,305.07 ± 0.82,34.46 ± 0.05,3197,3697,,0,target_ctx=262144
+llama.cpp-mtp,bonsai25-ptq-off,,,1,16384,8.7,103.42266983553728,31.339136030408056,7033,105,,0,mode=off draft= accepted=
+llama.cpp-mtp,bonsai25-ptq-mtp,,,1,16384,5.7,57.70280516417024,52.91722272983558,7899,105,,0,mode=mtp draft=219 accepted=182
+llama.cpp-mtp,bonsai25-q2-mtp,,,1,16384,10.3,48.610658761925414,27.736010608860905,9429,105,,0,mode=mtp draft=219 accepted=182
+llama.cpp-vision,bonsai25-ptq,,,1,4096,21.8,212.5700568253405,28.257446647856163,,,,0,image chat
+llama.cpp-vision,bonsai25-q2,,,1,4096,63.6,68.87934769721008,14.169721674145647,,,,0,image chat
+llama.cpp-agent,textstats_multifile,,,1,65536,42.9,189.6,27.2,,,9,0,model=bonsai25-ptq turns=7 pass=yes kv=f16
+llama.cpp-agent,lru_cache,,,1,65536,21.4,142.4,28.6,,,6,0,model=bonsai25-ptq turns=6 pass=yes kv=f16
+llama.cpp-agent,textstats_multifile,,,1,65536,69.9,190.4,14.4,,,8,0,model=bonsai25-q2 turns=6 pass=yes kv=f16
+llama.cpp-agent,lru_cache,,,1,65536,28.9,142.8,15.2,,,5,0,model=bonsai25-q2 turns=5 pass=yes kv=f16

@@ -229,7 +229,7 @@
       <span class="section-num">04</span>
       <div>
         <h2>Ternary 27B: Bonsai 2.5 on one or two cards</h2>
-        <p>The new Bonsai 2.5 is 5.58-7.15 GB. The Q2_0 file runs on stock llama.cpp; the PTQ1_0 file needs the PrismML fork and is about twice as fast. Both pass the two agent tasks, hold 100K on one card and 262K across two.</p>
+        <p>The new Bonsai 2.5 is 5.58-7.15 GB. The Q2_0 file runs on stock llama.cpp; the PTQ1_0 file needs the PrismML fork and is about twice as fast. Both pass the short and long coding tasks, hold 100K on one card and 262K across two.</p>
       </div>
     </div>
     <div class="split">
@@ -242,6 +242,18 @@
         <div class="chart-head"><h3>Context memory</h3><span>weights plus KV cache</span></div>
         <div class="table-wrap fit"><table id="ternary-context-table"></table></div>
         <p class="chart-note">The new files reach 100K on one card. Full 262K still needs both cards: 25.8 GB for Q2_0 and 24.3 GB for PTQ1_0.</p>
+      </div>
+    </div>
+    <div class="split">
+      <div class="chart-card">
+        <div class="chart-head"><h3>MTP draft</h3><span>decode tok/s, 16K context</span></div>
+        <div id="mtp-bars" class="bar-chart"></div>
+        <p class="chart-note">MTP lifts PTQ1_0 from 31.3 to 52.9 tok/s. It is a decode win, not a prefill win: prompt speed drops from 103 to 58 tok/s on a short prompt.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Vision and long-horizon</h3><span>one T4, same harness</span></div>
+        <div class="table-wrap fit"><table id="bonsai25-extra"></table></div>
+        <p class="chart-note">Image chat and two multi-file coding tasks both ran on one card. PTQ1_0 is faster in every case.</p>
       </div>
     </div>
     <details class="data-table">

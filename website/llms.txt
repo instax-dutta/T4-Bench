@@ -56,11 +56,14 @@ This is the other model with enough comparison data for its own section: two new
 - One-card context: Q2_0 102,400 tokens at 13.7 GB; PTQ1_0 102,400 at 12.2 GB.
 - Two-card context: Q2_0 262,144 at 25.8 GB total; PTQ1_0 262,144 at 24.3 GB total.
 - Agent smoke test: both files passed 2/2 tasks. The old Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two.
+- MTP: PTQ1_0 rises from 31.34 to 52.92 tok/s decode (1.69x), with 182 of 219 drafts accepted. Q2_0 MTP is 27.74 tok/s. Prompt speed falls from 103.42 to 57.70 on the short prompt.
+- Vision: PTQ1_0 + Q8 mmproj answers an image chat in 21.8 s; Q2_0 takes 63.6 s.
+- Long-horizon: both files pass a multi-file text-stats repair and an LRU-cache implementation. PTQ1_0 takes 42.9 + 21.4 s; Q2_0 takes 69.9 + 28.9 s.
 
 | Model | Runtime | 512 | 4K | 16K | 32K | 64K | Peak VRAM | Agent |
 |---|---|---|---|---|---|---|---|---|
-| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 2/2 |
-| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 2/2 |
+| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 4/2 |
+| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 4/2 |
 
 | Model | Cards | Context | VRAM | Result |
 |---|---|---|---|---|
