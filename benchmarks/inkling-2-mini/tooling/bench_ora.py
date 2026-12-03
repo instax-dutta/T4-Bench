@@ -87,6 +87,8 @@ def row(**kw):
 def bench(gguf, quant, pp, tg, gpus, ctx=None):
     # llama-bench has no -c; it sizes the context from -p and -n.
     cmd = [BIN, "-m", gguf, "-p", str(pp), "-n", str(tg), "-r", "3"]
+    if os.environ.get("BENCH_FA"):
+        cmd += ["-fa", os.environ["BENCH_FA"]]
     if gpus == "1":
         cmd += ["-ngl", "99", "-sm", "none"]
     else:
@@ -136,8 +138,10 @@ def chat(gguf, quant, draft=None, mmproj=None, ctx=4096):
     cmd = [SERVER, "-m", gguf, "--jinja", "--ctx-size", str(ctx),
            "-b", "1024", "-ub", "512", "-np", "1", "-ngl", "99", "-sm", "none",
            "--host", "127.0.0.1", "--port", str(port),
-           "--chat-template-kwargs", '{"reasoning_effort":"none"}',
+           "--chat-template-kwargs", json.dumps({"reasoning_effort": os.environ.get("BENCH_REASONING", "none")}),
            "--no-warmup", "--metrics"]
+    if os.environ.get("BENCH_FA"):
+        cmd += ["-fa", os.environ["BENCH_FA"]]
     if mmproj:
         cmd += ["--mmproj", mmproj]
     if draft:
@@ -190,6 +194,7 @@ def vision(gguf, quant, mmproj, ctx=4096):
     port = 8097
     log = f"{LOGS}/ora_vision_{quant}.log"
     cmd = [SERVER, "-m", gguf, "--mmproj", mmproj, "--jinja",
+           "-fa", os.environ.get("BENCH_FA", "on"),
            "--ctx-size", str(ctx), "-b", "1024", "-ub", "512", "-np", "1",
            "-ngl", "99", "-sm", "none", "--host", "127.0.0.1",
            "--port", str(port), "--chat-template-kwargs",

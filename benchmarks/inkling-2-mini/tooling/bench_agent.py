@@ -216,8 +216,10 @@ def main():
     cmd = [bo.SERVER, "-m", gguf, "--jinja", "--ctx-size", str(ctx),
            "-b", "1024", "-ub", "512", "-np", "1", "-ngl", "99", "-sm", "none",
            "--host", "127.0.0.1", "--port", str(port),
-           "--chat-template-kwargs", '{"reasoning_effort":"none"}',
+           "--chat-template-kwargs", json.dumps({"reasoning_effort": os.environ.get("BENCH_REASONING", "none")}),
            "--no-warmup", "--metrics"]
+    if os.environ.get("BENCH_FA"):
+        cmd += ["-fa", os.environ["BENCH_FA"]]
     if kv:
         cmd += ["-ctk", kv, "-ctv", kv]
     stop, _ = bo.sampler()
