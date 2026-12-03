@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T4-Bench: What runs on two Kaggle T4s</title>
-<meta name="description" content="Measured image, video, LLM, agent and fine-tuning benchmarks on a Kaggle 2x Tesla T4 notebook, including Inkling-2-Mini at 38.4 tokens/second on one T4 with stock llama.cpp b12858 and a coding-agent tool loop.">
+<title>T4-Bench: What runs on two Tesla T4s</title>
+<meta name="description" content="Measured throughput, memory and tool-use results for open models on a free Kaggle notebook with two Tesla T4 GPUs. No videos, no web fonts, no tracking.">
 <link rel="canonical" href="https://t4b.sdad.pro/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="T4-Bench: What runs on two Kaggle T4s">
-<meta property="og:description" content="Measured image, video, LLM, agent and fine-tuning benchmarks on a Kaggle 2x Tesla T4 notebook, including Inkling-2-Mini at 38.4 tokens/second on one T4 with stock llama.cpp b12858.">
+<meta property="og:title" content="T4-Bench: What runs on two Tesla T4s">
+<meta property="og:description" content="A measured field guide to open models on two Tesla T4s: chat, agents, images, video and fine-tuning.">
 <meta property="og:url" content="https://t4b.sdad.pro/">
 <meta property="og:image" content="https://t4b.sdad.pro/assets/og-card.jpg">
 <meta property="og:logo" content="https://t4b.sdad.pro/assets/og-logo.webp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="T4-Bench: What runs on two Kaggle T4s">
-<meta name="twitter:description" content="Measured benchmarks on Kaggle 2x Tesla T4.">
-<meta name="author" content="T4-Bench">
-<meta name="keywords" content="T4 benchmark, Kaggle T4, image generation benchmark, video generation benchmark, LLM inference benchmark, GPU benchmarks, Inkling-2-Mini, multimodal LLM benchmark, GGUF quant benchmark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230E1110'/%3E%3Crect x='4' y='18' width='6' height='10' fill='%23FF6B4A'/%3E%3Crect x='13' y='12' width='6' height='16' fill='%234FD1C5'/%3E%3Crect x='22' y='7' width='6' height='21' fill='%23ECEDE6'/%3E%3C/svg%3E">
+<meta name="twitter:title" content="T4-Bench: What runs on two Tesla T4s">
+<meta name="twitter:description" content="Measured benchmarks on a free Kaggle 2x T4 notebook.">
+<meta name="theme-color" content="#F3F4EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1310" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23101511'/%3E%3Crect x='5' y='18' width='5' height='9' fill='%23D94B2B'/%3E%3Crect x='13' y='12' width='5' height='15' fill='%230E7C6B'/%3E%3Crect x='21' y='7' width='5' height='20' fill='%23F3F4EE'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -25,11 +25,7 @@
   "name": "T4-Bench: Kaggle 2x Tesla T4 benchmark results",
   "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs.",
   "url": "https://t4b.sdad.pro/",
-  "creator": {
-    "@type": "Organization",
-    "name": "T4-Bench",
-    "url": "https://t4b.sdad.pro/"
-  },
+  "creator": {"@type": "Organization", "name": "T4-Bench", "url": "https://t4b.sdad.pro/"},
   "datePublished": "2026-12-03",
   "variableMeasured": [
     "images per hour",
@@ -47,229 +43,279 @@
     {
       "@type": "Question",
       "name": "What is T4-Bench?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "T4-Bench is a collection of measured benchmarks of image, video, language, agent and fine-tuning workloads on a Kaggle notebook with two Tesla T4 GPUs."
-      }
+      "acceptedAnswer": {"@type": "Answer", "text": "T4-Bench is a collection of measured benchmarks of image, video, language, agent and fine-tuning workloads on a Kaggle notebook with two Tesla T4 GPUs."}
     },
     {
       "@type": "Question",
       "name": "Which image model is fastest on two T4s?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "FLUX.2 klein 4B, at 374 images per hour at 1024x1024 with batch 4 on each GPU."
-      }
+      "acceptedAnswer": {"@type": "Answer", "text": "FLUX.2 klein 4B, at 374 images per hour at 1024x1024 with batch 4 on each GPU."}
     },
     {
       "@type": "Question",
       "name": "Which video model is fastest on two T4s?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "LTX-Video 2B distilled, at 27.6 seconds per warm 49-frame clip with 4 inference steps."
-      }
+      "acceptedAnswer": {"@type": "Answer", "text": "LTX-Video 2B distilled, at 27.6 seconds per warm 49-frame clip with 4 inference steps."}
     },
     {
       "@type": "Question",
       "name": "Can Inkling-2-Mini run on Kaggle T4s?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. With stock llama.cpp b12858 on one T4, nine Inkling-2-Mini GGUFs from 5.70 to 10.64 GiB run at 31.9 to 38.4 tokens per second; the 6.8-8.0 GiB files hold 32K context, and all nine passed a two-task coding-agent loop. Vision still works at 37.3 seconds per image chat with the older AD-IQ2_M quant. vLLM needs SM80+ nightly, so T4 cannot use it; 4-bit quants have no cross-GPU split."
-      }
+      "acceptedAnswer": {"@type": "Answer", "text": "Yes. With stock llama.cpp b12858 on one T4, nine Inkling-2-Mini GGUFs from 5.70 to 10.64 GiB run at 31.9 to 38.4 tokens per second; the 6.8-8.0 GiB files hold 32K context, and all nine passed a two-task coding-agent loop. vLLM needs SM80+ nightly, so T4 cannot use it; 4-bit quants have no cross-GPU split."}
     },
     {
       "@type": "Question",
       "name": "Which inference engines work on Kaggle T4s?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "llama.cpp for GGUF text models (newest architectures first; use the CUDA 12.8 prebuilt on CUDA 13.0 drivers), stable-diffusion.cpp for GGUF image models (built from source with the architecture pinned to sm_75), diffusers for video pipelines, and Ollama for convenience on models it knows, measured at 119 tokens per second warm. vLLM, SGLang and raw transformers were measured failures on this box."
-      }
+      "acceptedAnswer": {"@type": "Answer", "text": "llama.cpp for GGUF text models, stable-diffusion.cpp for GGUF image models, diffusers for video pipelines, and Ollama for models it knows. vLLM, SGLang and raw transformers were measured failures on this box."}
     },
     {
       "@type": "Question",
       "name": "Where can I see all the numbers?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "The complete tables are at https://t4b.sdad.pro/benchmarks.html and https://t4b.sdad.pro/llms-full.txt."
-      }
+      "acceptedAnswer": {"@type": "Answer", "text": "The complete tables are at https://t4b.sdad.pro/benchmarks.html and https://t4b.sdad.pro/llms-full.txt."}
     }
   ]
 }</script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to benchmarks</a>
+<a class="skip" href="#main">Skip to results</a>
 
-<header class="topbar">
-  <a href="#top" class="brand">T4<span>-</span>BENCH</a>
-  <nav aria-label="Benchmark categories">
-    <a href="#llm">Chat</a>
-    <a href="#inkling">Inkling</a>
-    <a href="#agents">Agents</a>
-    <a href="#finetune">Training</a>
-    <a href="#image">Images</a>
-    <a href="#video">Video</a>
-    <a href="#h3">Memory</a>
-    <a href="#engines">Engines</a>
-    <a href="benchmarks.html">Data</a>
-    <a href="#method">Method</a>
-  </nav>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="T4-Bench home">T4<span>/</span>BENCH</a>
+    <nav class="site-nav" aria-label="Benchmark sections">
+      <a href="#chat">Chat</a>
+      <a href="#inkling">Inkling</a>
+      <a href="#agents">Agents</a>
+      <a href="#media">Media</a>
+      <a href="#memory">Memory</a>
+      <a href="#engines">Engines</a>
+      <a href="#method">Method</a>
+    </nav>
+    <details class="mobile-nav">
+      <summary>Sections</summary>
+      <div class="mobile-menu">
+        <a href="#chat">Chat</a>
+        <a href="#inkling">Inkling</a>
+        <a href="#agents">Agents</a>
+        <a href="#media">Media</a>
+        <a href="#memory">Memory</a>
+        <a href="#engines">Engines</a>
+        <a href="#method">Method</a>
+        <a href="benchmarks.html">All data</a>
+      </div>
+    </details>
+    <a class="all-data" href="benchmarks.html">All data</a>
+  </div>
 </header>
 
 <main id="main">
-<section class="hero" id="top">
-  <div>
-    <p class="eyebrow">Measured on Kaggle · 2026</p>
-    <h1>What runs on<br><em>two Tesla T4s?</em></h1>
-    <p class="intro">Measured numbers from image, video, language and training runs on the same free notebook. The figures come from our own runs.</p>
-    <div class="machine" id="machine">2x Tesla T4 15 GB, 31 GB RAM, 4 CPU cores, CUDA 13, PyTorch 2.11, sm_75 Turing.</div>
-  </div>
-  <div class="answers" id="answers" aria-label="Headline answers">
-      <div class="answer"><div class="label">Fastest chat model</div><strong>LFM2.5-8B-A1B</strong><span class="big">119</span><span class="unit"> tokens / second</span></div>
-      <div class="answer"><div class="label">Best small agent</div><strong>Spark 4B</strong><span class="big">3/3</span><span class="unit"> agent tasks passed</span></div>
-      <div class="answer answer--wide"><div class="label">Best multimodal chat</div><strong>Inkling-2-Mini</strong><span class="big">26</span><span class="unit"> tokens / second · vision works</span></div>
-      <div class="answer"><div class="label">Leanest fine-tune</div><strong>Unsloth NF4</strong><span class="big">7.1</span><span class="unit"> GB graphics memory</span></div>
-      <div class="answer"><div class="label">Fastest image model</div><strong>FLUX.2 klein 4B</strong><span class="big">374</span><span class="unit"> images / hour</span></div>
+  <section class="hero wrap" id="top">
+    <div class="hero-copy">
+      <p class="kicker">Measured on a free Kaggle notebook <span>2x Tesla T4</span></p>
+      <h1>What runs on two T4s, <span class="accent">without the guesswork.</span></h1>
+      <p class="lede">Real speed, memory and tool-use results for open models on the same 31 GB box. The short version: small models win, one card is usually enough, and 32K context is possible if you pick the right file.</p>
+      <div class="hero-actions">
+        <a class="button" href="#chat">Explore the results</a>
+        <a class="quiet-link" href="#method">How we measured</a>
+      </div>
+      <dl class="hero-stats" id="hero-stats"></dl>
     </div>
-</section>
+    <div class="hero-visual">
+      <div class="visual-head"><span>Model map</span><span>one T4, warm</span></div>
+      <div id="hero-scatter" class="scatter"></div>
+      <p class="chart-note">Each dot is one model. Up and left is better: faster replies with less graphics memory. Grey dots need both cards.</p>
+    </div>
+  </section>
 
-<section class="chapter" id="llm">
-  <div class="chapter-head"><span class="num">01</span><div><h2>Chat &amp; coding models</h2><p>How fast each model replies once it is loaded and warm.</p></div></div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>Reply speed</h3><span class="hint">Higher is better · tokens per second</span></div>
-      <div class="bars" id="llm-bars"></div>
+  <section class="section wrap" id="chat">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <div>
+        <h2>Chat and coding models</h2>
+        <p>Speed after the model is loaded. <strong>Reply speed</strong> is newly written tokens per second; <strong>prompt speed</strong> is how fast the model reads your input.</p>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Watch the ranking</h3><span class="hint">Diagram from the same data</span></div>
-      <mx-clip src="assets/llm-speed.mp4" poster="assets/llm-speed-poster.jpg" caption="Reply speed, warm model"></mx-clip>
-      <p class="verdict" id="llm-verdict"></p>
-      <p class="small">A token is roughly a word or part of a word.</p>
+    <div class="chart-card chart-card--wide">
+      <div class="chart-head"><h3>Reply speed</h3><span>tokens per second, higher is better</span></div>
+      <div id="chat-bars" class="bar-chart"></div>
     </div>
-  </div>
-  <div class="table-wrap"><table id="llm-table"></table></div>
-  <div class="subgrid">
-    <div class="panel"><div class="panel-head"><h3>Two agents at once</h3><span class="hint">Same box, parallel requests</span></div><div class="bars" id="concurrency-bars"></div></div>
-    <div class="panel"><div class="panel-head"><h3>Tool-use test</h3><span class="hint">15 real tasks · score out of 100</span></div><div class="bars" id="tooleval-bars"></div></div>
-  </div>
-  <div class="clip-row"><mx-clip src="assets/tool-eval.mp4" poster="assets/tool-eval-poster.jpg" caption="Tool-use test, 15 tasks"></mx-clip></div>
-</section>
+    <div class="split">
+      <div class="chart-card">
+        <div class="chart-head"><h3>Prompt speed</h3><span>tokens per second</span></div>
+        <p class="chart-intro">Reading a long prompt is a different job from writing the answer. A high prompt number makes a coding agent feel responsive between turns.</p>
+        <div id="prompt-bars" class="bar-chart"></div>
+      </div>
+      <aside class="insight">
+        <p class="insight-kicker">What this means</p>
+        <p id="chat-insight"></p>
+        <ul class="plain-list">
+          <li><strong>Best all-round reply speed:</strong> LFM2.5-8B-A1B at 119 tok/s on one card.</li>
+          <li><strong>Best large model:</strong> Qwen3-Coder-30B-A3B at 71 tok/s, but it needs both T4s.</li>
+          <li><strong>Best one-card multimodal:</strong> Inkling-2-Mini, with 32K context on the 6.8-8.0 GB files.</li>
+        </ul>
+      </aside>
+    </div>
+    <details class="data-table">
+      <summary>Full chat table</summary>
+      <div class="table-wrap"><table id="chat-table"></table></div>
+    </details>
+  </section>
 
-<section class="chapter" id="inkling">
-  <div class="chapter-head"><span class="num">02</span><div><h2>Inkling-2-Mini on one card</h2><p>Stock llama.cpp b12858, ten GGUFs tested, nine working, 32K context and a two-task agent loop.</p></div></div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>Reply speed by quant</h3><span class="hint">Single T4 · 512-token prompt</span></div>
-      <div class="bars" id="inkling-bars"></div>
+  <section class="section wrap" id="inkling">
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <div>
+        <h2>Inkling-2-Mini on one card</h2>
+        <p>A 26B looped mixture-of-experts model with a 1M-token context window. The practical question is not whether it fits, but which file gives the best speed and context before it hits the 15 GB card limit.</p>
+      </div>
     </div>
-    <mx-clip src="assets/inkling-speed.mp4" poster="assets/inkling-speed-poster.jpg" caption="Reply speed by quant, one T4"></mx-clip>
-  </div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>The 15 GB wall</h3><span class="hint">Quant file size · green fits one T4</span></div>
-      <div class="bars" id="inkling-memory-bars"></div>
+    <div class="chart-card chart-card--wide">
+      <div class="chart-head"><h3>Speed against file size</h3><span>one T4, 512-token prompt</span></div>
+      <div class="scatter-layout">
+        <div id="inkling-scatter" class="scatter"></div>
+        <div id="inkling-legend" class="scatter-legend" aria-label="Inkling GGUF legend"></div>
+      </div>
+      <p class="chart-note">All nine working files sit well inside the 15 GB line. The bigger files are not automatically better: context and quantisation matter more than a few tenths of a token per second.</p>
     </div>
-    <mx-clip src="assets/inkling-wall.mp4" poster="assets/inkling-wall-poster.jpg" caption="Quant size versus one T4"></mx-clip>
-  </div>
-  <p class="verdict" id="inkling-verdict"></p>
-  <p class="small">Quants are stock llama.cpp b12858 GGUFs: Ora, ISTA GSQ-RCO, Tensward, drofn, Bonsai, Unsloth and Pocket. The 12 middle layers run three times per token, so each answer also spends time in hidden reasoning. There is no way to split the oversized quants across both T4s. AP-IQ2_XXS is excluded because its NVFP4 tensors have no weight scale and the file does not load.</p>
-  <div class="table-wrap"><table id="inkling-table"></table></div>
-  <div class="table-wrap"><table id="inkling-size-table"></table></div>
-  <div class="table-wrap"><table id="inkling-vision-table"></table></div>
-</section>
+    <div class="pick-strip" id="inkling-picks"></div>
+    <p class="verdict" id="inkling-verdict"></p>
+    <p class="chart-note" id="vision-note"></p>
+    <details class="data-table">
+      <summary>Full Inkling table</summary>
+      <div class="table-wrap"><table id="inkling-table"></table></div>
+    </details>
+  </section>
 
-<section class="chapter" id="agents">
-  <div class="chapter-head"><span class="num">03</span><div><h2>Agents &amp; long memory</h2><p>Small models that can use tools and remember long documents.</p></div></div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>Agent tasks completed</h3><span class="hint">Out of 3 · higher is better</span></div>
-      <div class="bars" id="spark-bars"></div>
+  <section class="section wrap" id="agents">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <div>
+        <h2>Agents and long context</h2>
+        <p>Small models can call tools, but the useful difference is whether they finish the task and check their own work. The larger Spark model wins on the hardest task; the smaller one is faster and lighter.</p>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Ternary 27B reply speed</h3><span class="hint">Tokens per second · higher is better</span></div>
-      <div class="bars" id="ternary-bars"></div>
+    <div class="split">
+      <div class="chart-card">
+        <div class="chart-head"><h3>Spark agent tasks</h3><span>3 tasks, pass or fail</span></div>
+        <div id="spark-matrix" class="matrix"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Ternary 27B: one card vs two</h3><span>reply speed, tokens per second</span></div>
+        <div id="ternary-bars" class="bar-chart"></div>
+        <p class="chart-note">A second T4 helps here because this model splits across cards. Inkling does not: its looped architecture has no practical split.</p>
+      </div>
     </div>
-  </div>
-  <div class="clip-row">
-    <mx-clip src="assets/agent-tasks.mp4" poster="assets/agent-tasks-poster.jpg" caption="Agent tasks completed"></mx-clip>
-    <mx-clip src="assets/ternary-speed.mp4" poster="assets/ternary-speed-poster.jpg" caption="Long-context model, one vs two GPUs"></mx-clip>
-  </div>
-  <div class="table-wrap free"><table id="spark-table"></table></div>
-  <p class="caption">The larger Spark model finishes more agent tasks, but needs more memory. Adding a second T4 nearly doubles reply speed for the ternary model.</p>
-</section>
+    <details class="data-table">
+      <summary>Full agent table</summary>
+      <div class="table-wrap"><table id="agent-table"></table></div>
+    </details>
+  </section>
 
-<section class="chapter" id="finetune">
-  <div class="chapter-head"><span class="num">04</span><div><h2>Fine-tuning</h2><p>Memory needed to train an 8B model with the same settings.</p></div></div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>Memory used</h3><span class="hint">GB · lower is better</span></div>
-      <div class="bars" id="tune-bars"></div>
+  <section class="section wrap" id="media">
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <div>
+        <h2>Images and video</h2>
+        <p>Two different jobs. Images are measured as finished pictures per hour; video is measured as seconds per clip, so lower is better.</p>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Watch the memory race</h3><span class="hint">Diagram from the same data</span></div>
-      <mx-clip src="assets/tune-memory.mp4" poster="assets/tune-memory-poster.jpg" caption="Training memory per method"></mx-clip>
-      <p class="verdict" id="tune-verdict"></p>
-      <p class="small">Quality was effectively identical between the two working methods, so memory use is the deciding factor.</p>
+    <div class="split">
+      <div class="chart-card">
+        <div class="chart-head"><h3>Images per hour</h3><span>1024x1024, both cards busy</span></div>
+        <div id="image-bars" class="bar-chart"></div>
+        <p class="chart-note">FLUX.2 klein is more than twice as fast as the next model and uses the least memory.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Video seconds per clip</h3><span>lower is better, log scale</span></div>
+        <div id="video-bars" class="bar-chart"></div>
+        <p class="chart-note">The log scale keeps a 27.6 s clip and a 1053 s clip readable on one chart. Read the labels, not the bar length alone.</p>
+      </div>
     </div>
-  </div>
-  <div class="table-wrap"><table id="tune-table"></table></div>
-</section>
+    <details class="data-table">
+      <summary>Full media tables</summary>
+      <div class="table-wrap"><table id="image-table"></table></div>
+      <div class="table-wrap"><table id="video-table"></table></div>
+    </details>
+  </section>
 
-<section class="chapter" id="image">
-  <div class="chapter-head"><span class="num">05</span><div><h2>Image generation</h2><p>Four models, one engine, 1024×1024 pictures.</p></div></div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>Pictures per hour</h3><span class="hint">Higher is better · both GPUs busy</span></div>
-      <div class="bars" id="image-bars"></div>
+  <section class="section wrap" id="memory">
+    <div class="section-head">
+      <span class="section-num">05</span>
+      <div>
+        <h2>The memory limit</h2>
+        <p>Every result here is bounded by 15 GB per card. Fine-tuning an 8B model and running a 126 GB image model are two different ways to hit that wall.</p>
+      </div>
     </div>
-    <mx-clip src="assets/image-race.mp4" poster="assets/image-race-poster.jpg" caption="Bar race from the same measurements"></mx-clip>
-  </div>
-  <div class="table-wrap"><table id="image-table"></table></div>
-</section>
-
-<section class="chapter" id="video">
-  <div class="chapter-head"><span class="num">06</span><div><h2>Video generation</h2><p>Short clips. Wall time includes loading, generating and saving.</p></div></div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>Seconds per clip</h3><span class="hint">Lower is better</span></div>
-      <div class="bars" id="video-bars"></div>
+    <div class="split">
+      <div class="chart-card">
+        <div class="chart-head"><h3>Fine-tuning memory</h3><span>8B model, lower is better</span></div>
+        <div id="tune-bars" class="bar-chart"></div>
+        <p class="chart-note">Unsloth fits in 7.1 GB. The stock transformers path needs 14.9 GB and runs out of memory with the import blocked.</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>MiniMax-H3 weights</h3><span>GB, one card is 15 GB</span></div>
+        <div id="h3-bars" class="bar-chart"></div>
+        <p class="chart-note">The dashed line is one T4. Only 4-bit or smaller precision gets close; native BF16 is far outside the box.</p>
+      </div>
     </div>
-    <mx-clip src="assets/video-race.mp4" poster="assets/video-race-poster.jpg" caption="Same frame count, different time"></mx-clip>
-  </div>
-  <div class="table-wrap"><table id="video-table"></table></div>
-</section>
+    <details class="data-table">
+      <summary>Full memory tables</summary>
+      <div class="table-wrap"><table id="tune-table"></table></div>
+      <div class="table-wrap"><table id="h3-table"></table></div>
+    </details>
+  </section>
 
-<section class="chapter" id="h3">
-  <div class="chapter-head"><span class="num">07</span><div><h2>The memory limit</h2><p>Why the largest image model needs tricks to run at all.</p></div></div>
-  <div class="grid-2">
-    <div class="panel">
-      <div class="panel-head"><h3>Memory needed</h3><span class="hint">GB · one T4 has 15 GB</span></div>
-      <div class="bars" id="h3-bars"></div>
+  <section class="section wrap" id="engines">
+    <div class="section-head">
+      <span class="section-num">06</span>
+      <div>
+        <h2>The engines</h2>
+        <p>What actually ran on this box, and what failed before it could run. This is a compatibility list, not a general ranking.</p>
+      </div>
     </div>
-    <mx-clip src="assets/memory-wall.mp4" poster="assets/memory-wall-poster.jpg" caption="Weights versus one card"></mx-clip>
-  </div>
-  <div class="table-wrap"><table id="h3-table"></table></div>
-</section>
+    <div class="table-wrap"><table id="engines-table" class="status-table"></table></div>
+    <details class="data-table">
+      <summary>Fine-tuning engines</summary>
+      <div class="table-wrap"><table id="engines-ft-table"></table></div>
+    </details>
+    <p class="verdict" id="engines-verdict"></p>
+    <p class="chart-note">Pick a llama.cpp build that matches your driver: the CUDA 12.8 prebuilt works on a CUDA 13.0 driver; the 13.5 build does not. Build stable-diffusion.cpp with the architecture pinned to sm_75.</p>
+  </section>
 
-<section class="chapter" id="engines">
-  <div class="chapter-head"><span class="num">08</span><div><h2>The engines</h2><p>Every inference and fine-tuning engine we measured on this box, ranked by what actually ran.</p></div></div>
-  <div class="table-wrap compact"><table id="engines-table"></table></div>
-  <div class="table-wrap compact"><table id="engines-ft-table"></table></div>
-  <p class="verdict" id="engines-verdict"></p>
-  <p class="caption">Ranks are measured status on this box, not general quality. Pick a llama.cpp build matching your driver (CUDA 12.8 prebuilt, not 13.5); build sd.cpp with the arch pinned to sm_75. Full per-engine notes: the data page and llms-full.txt.</p>
-</section>
-
-<section class="chapter" id="method">
-  <div class="chapter-head"><span class="num">09</span><div><h2>How to read this</h2><p>Every number in these tables comes from a saved run.</p></div></div>
-  <div class="grid-2">
-    <div class="panel"><h3>What we learned</h3><p id="verdicts">Small and clever beats big on this machine: a 6B image model outruns a 33B one, and an 8B mixture-of-experts chat model outruns a 27B dense one.</p></div>
-    <div class="panel"><h3>Important limits</h3><ul id="limits"></ul></div>
-  </div>
-  <p class="caption" id="sources"></p>
-</section>
+  <section class="section wrap" id="method">
+    <div class="section-head">
+      <span class="section-num">07</span>
+      <div>
+        <h2>How to read this</h2>
+        <p>Every number comes from a saved run on the same machine. The charts are summaries; the tables are the record.</p>
+      </div>
+    </div>
+    <div class="method-grid">
+      <div>
+        <p class="method-lede">The machine is a free Kaggle notebook: two Tesla T4 cards, 31 GB of RAM and four CPU cores. A T4 has 15 GB of graphics memory and no BF16, FP8 or FP4 hardware. That is why the interesting result is usually not the biggest model.</p>
+        <p class="method-lede">A token is roughly a word piece. Reply speed is what you feel while the model writes. Prompt speed is what you feel while it reads a long instruction or a repository. Both matter for an agent.</p>
+      </div>
+      <dl class="glossary">
+        <div><dt>tok/s</dt><dd>Tokens generated per second.</dd></div>
+        <div><dt>VRAM</dt><dd>Graphics memory used at the peak.</dd></div>
+        <div><dt>32K</dt><dd>Roughly 32,000 tokens of context.</dd></div>
+        <div><dt>GGUF</dt><dd>A quantised model file for llama.cpp.</dd></div>
+        <div><dt>one card</dt><dd>15 GB. Two cards do not help if the model cannot split.</dd></div>
+        <div><dt>warm</dt><dd>The model is already loaded; load time is excluded.</dd></div>
+      </dl>
+    </div>
+    <details class="data-table">
+      <summary>Limits and caveats</summary>
+      <ul id="limits" class="limits"></ul>
+    </details>
+    <p class="source-line" id="sources"></p>
+  </section>
 </main>
 
-<footer>
-  <p>GPU time generously provided by <a href="https://www.kaggle.com/">Kaggle</a>. All charts are drawn from the archived measurements in this repository.</p>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>T4-Bench. GPU time provided by <a href="https://www.kaggle.com/">Kaggle</a>. No videos, web fonts, trackers or chart libraries.</p>
+    <p id="generated"></p>
+  </div>
 </footer>
+
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

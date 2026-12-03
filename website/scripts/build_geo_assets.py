@@ -92,8 +92,8 @@ ink_headline = [
     "- Ollama, SGLang and transformers still fail on this machine.",
     "Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkling-2-mini/docs/BENCHMARK-RESULTS.md",
 ]
-ink_html = ("<h2 style='font-family:Georgia,serif;margin-top:38px'>Inkling-2-Mini on Kaggle 2x T4</h2>"
-            + "<p style='color:#AAB3AB;line-height:1.7'>" + "<br>".join(ink_headline) + "</p>")
+ink_html = ("<h2>Inkling-2-Mini on Kaggle 2x T4</h2>"
+            + "<p class='page-lede'>" + "<br>".join(ink_headline) + "</p>")
 ink_plain = "\n".join(["## Headline: Inkling-2-Mini on Kaggle 2x T4", ""] + ink_headline)
 
 sections.append(("Inference engines on 2x T4", ["#", "Engine", "Status", "Best measured", "What it ran"],
@@ -119,13 +119,13 @@ html_parts = ["""<!doctype html>
   "datePublished": "2026-12-03",
   "variableMeasured": ["images per hour", "seconds per clip", "tokens per second", "seconds per image chat", "peak graphics memory", "quality score"]
 }, indent=2) + """</script></head><body>
-<header class="topbar"><a class="brand" href="/">T4<span>-</span>BENCH</a><nav><a href="/">Home</a><a href="llms.txt">llms.txt</a><a href="llms-full.txt">Full text</a></nav></header>
-<main style="max-width:1160px;margin:0 auto;padding:40px 20px">
-<h1 style="font-family:Georgia,serif;font-size:42px">All benchmark data</h1>
-<p style="color:#AAB3AB">Every number below is measured on the same Kaggle notebook: 2x Tesla T4 15 GB, 31 GB RAM, 4 vCPU, CUDA 13. Source notes: <a href="https://blog.sdad.pro/" style="color:#FF6B4A">blog.sdad.pro</a>.</p>
+<header class="site-header"><div class="wrap header-inner"><a class="brand" href="/">T4<span>/</span>BENCH</a><nav class="site-nav"><a href="/">Home</a><a href="llms.txt">llms.txt</a><a href="llms-full.txt">Full text</a></nav><details class="mobile-nav"><summary>Sections</summary><div class="mobile-menu"><a href="/">Home</a><a href="llms.txt">llms.txt</a><a href="llms-full.txt">Full text</a></div></details></div></header>
+<main class="wrap data-page">
+<h1 class="page-title">All benchmark data</h1>
+<p class="page-lede">Every number below is measured on the same Kaggle notebook: 2x Tesla T4 15 GB, 31 GB RAM, 4 vCPU, CUDA 13. Source notes: <a href="https://blog.sdad.pro/">blog.sdad.pro</a>.</p>
 """]
 for title, headers, rows in sections:
-    html_parts.append(f"<h2 style='font-family:Georgia,serif;margin-top:38px'>{title}</h2>" + table(headers, rows))
+    html_parts.append(f"<h2>{title}</h2><div class=\"table-wrap\">{table(headers, rows)}</div>")
 html_parts.append("</main></body></html>")
 html_parts.insert(1, ink_html)
 (ROOT / "benchmarks.html").write_text("\n".join(html_parts), encoding="utf-8")

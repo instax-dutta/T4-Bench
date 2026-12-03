@@ -1,16 +1,29 @@
-[
-  {
-    "file": "page-1280x900.webp",
-    "state": null,
-    "size": "1280x900",
-    "zoom": 1,
-    "issues": []
+{
+  "url": "http://127.0.0.1:8765/",
+  "captured": "2026-12-03",
+  "viewports": {
+    "desktop": "1280x900",
+    "mobile": "390x844"
   },
-  {
-    "file": "page-390x844.webp",
-    "state": null,
-    "size": "390x844",
-    "zoom": 1,
-    "issues": []
-  }
-]
+  "console_errors": [],
+  "failed_requests": [],
+  "mobile_horizontal_overflow_px": 0,
+  "page_payload_bytes": 76171,
+  "resources": {
+    "index.html": 15940,
+    "styles.css": 17301,
+    "data.js": 23925,
+    "app.js": 19005
+  },
+  "counts": {
+    "bar_rows": 32,
+    "scatter_dots": 16,
+    "tables": 9
+  },
+  "screenshots": [
+    "page-1280x900-light.webp",
+    "page-1280x900-dark.webp",
+    "page-390x844-light.webp",
+    "data-1280x900-light.webp"
+  ]
+}

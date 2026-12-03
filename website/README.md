@@ -1,7 +1,7 @@
 # Benchmark Atlas website
 
-A static, dependency-free site that visualises the three unified benchmark
-campaigns on the Kaggle 2x T4 machine.
+A static, dependency-free site that visualises the benchmark campaigns on
+the Kaggle 2x T4 machine.
 
 ## Open it
 Open `index.html` directly, or serve the folder with any static server:
@@ -11,10 +11,13 @@ python3 -m http.server 8000
 then visit `http://127.0.0.1:8000/`.
 
 ## Stack
-- HTML + CSS + vanilla JavaScript. No framework, no web fonts, no chart library, no build step.
-- One generated `data.js` (~6 KB) read from the unified benchmark CSV/JSON files.
-- Eight short pre-rendered diagrams (MP4) with poster frames, wrapped in an `<mx-clip>` web component that lazy-loads, plays in view and pauses offscreen.
-- Total deployable size: about 660 KB including posters, clips and storyboards.
+- HTML + CSS + vanilla JavaScript. No framework, no web fonts, no chart
+  library, no runtime build step.
+- One generated `data.js` (~24 KB) read from the archived CSV/JSON files.
+- Charts are DOM bars and inline SVG. There are no video files, posters,
+  autoplay elements or animation runtimes.
+- Page payload is about 75 KB of HTML, CSS, JS and data before images. The
+  social card and logo are the only image assets.
 
 ## Data pipeline
 ```
@@ -34,24 +37,29 @@ reads:
 
 and writes `data.js`. Re-run it if the source data changes.
 
-## Animations
-Source scenes are in `manim/scenes.py` (ten diagrams covering every chart category). Render with the local virtual environment:
-```
-cd manim
-../.venv/bin/manimgx render scenes.py ImageRace -r 960x540 -o ../assets/image-race.mp4
-../.venv/bin/manimgx render scenes.py VideoRace -r 960x540 -o ../assets/video-race.mp4
-../.venv/bin/manimgx render scenes.py MemoryWall -r 960x540 -o ../assets/memory-wall.mp4
-../.venv/bin/manimgx render scenes.py InklingSpeed -r 960x540 -o ../assets/inkling-speed.mp4
-../.venv/bin/manimgx render scenes.py InklingWall -r 960x540 -o ../assets/inkling-wall.mp4
-```
-Posters are extracted from the final frame with ffmpeg.
+## Charts
+- Horizontal bars: reply speed, prompt speed, image throughput, training
+  memory, H3 precision and the one-vs-two-T4 comparison.
+- Scatter: model speed against graphics memory, with the 15 GB card line.
+- Log-scale bars: video seconds per clip, because the range is 27.6 s to
+  1053 s.
+- Task matrix: pass/fail across the three Spark agent tasks.
+- Every chart has a title, units, a direction cue, an accessible label and
+  an equivalent `<details>` table.
+
+The old `manim/scenes.py` source is kept as a legacy artifact. The website
+no longer renders or ships video.
 
 ## Interaction and accessibility
-- Metric tabs switch between throughput, CLIP alignment and peak VRAM; `?metric=clip` and `?state=vram` deep-link a metric.
-- All three basic motions are implemented: one-time bar growth, a shared moving tab indicator, and clips that play only in view.
-- `prefers-reduced-motion` disables transitions and autoplay; posters carry the same information.
-- Tables mirror every chart so the data is readable without animation.
+- Native `<details>` disclosures keep the long tables out of the first
+  read while preserving every row.
+- Charts expose `role="img"` and an aria-label; the tables are the
+  screen-reader-friendly source of record.
+- `prefers-reduced-motion` disables bar transitions and smooth scrolling.
+- Light and dark colour schemes use the same tokens; no hard-coded
+  light-only chart colours.
 
 ## Evidence
-Screenshots and recordings are in `shots/`, `shots-chart/`, `shots-mobile/` and `shots-motion/`.
-Design decisions are in `docs/DESIGN.md`.
+`shots/` holds the latest desktop light, desktop dark and mobile captures
+plus `report.json` with console errors, failed requests and overflow
+checks. Design decisions are in `docs/DESIGN.md`.

@@ -1,225 +1,452 @@
 (function () {
+  "use strict";
+
   const D = window.BENCH_DATA;
-  const $ = s => document.querySelector(s);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    new URLSearchParams(location.search).get('reduced') === '1';
-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const $ = (s, root = document) => root.querySelector(s);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    new URLSearchParams(location.search).get("reduced") === "1";
 
-  function countUp(node, value, decimals, suffix) {
-    if (reduced) { node.textContent = value.toFixed(decimals) + suffix; return; }
-    const t0 = performance.now(), dur = 650;
-    const step = now => {
-      const p = Math.max(0, Math.min(1, (now - t0) / dur));
-      const e = 1 - Math.pow(1 - p, 3);
-      node.textContent = (value * e).toFixed(decimals) + (p === 1 ? suffix : '');
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+  const num = (v, digits = 0) =>
+    Number(v).toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  const clean = s => String(s).replace(/\*\*/g, "").replace(/`/g, "").replace(/\s*—\s*/g, " - ");
+  const shortModel = name => clean(name)
+    .replace("LiquidAI ", "")
+    .replace("XHToken ", "")
+    .replace("google ", "")
+    .replace("Inkling-2-Mini drofn 8GB-32K (stock GGUF)", "Inkling drofn 8GB")
+    .replace("Inkling-2-Mini ", "Inkling ");
+  const videoName = m => ({
+    "cogvideox-2b": "CogVideoX-2B",
+    "ltx2b-distilled": "LTX-Video 2B",
+    "ltx2b-warm3": "LTX-Video 2B warm",
+    "ltx2b-warm3-s4": "LTX-Video 2B, 4-step"
+  }[m.model] || clean(m.model));
+
+  function table(selector, headers, rows) {
+    const t = $(selector);
+    if (!t) return;
+    t.innerHTML = "";
+    const head = el("thead");
+    const hr = el("tr");
+    headers.forEach((h, i) => hr.append(el("th", i ? "num" : "", h)));
+    head.append(hr);
+    const body = el("tbody");
+    rows.forEach(row => {
+      const tr = el("tr");
+      row.forEach((v, i) => tr.append(el("td", i ? "num" : "", v)));
+      body.append(tr);
+    });
+    t.append(head, body);
   }
 
-  function barRow(name, value, display, max, color) {
-    const row = el('div', 'bar-row');
-    row.append(el('div', 'bar-name', name));
-    const track = el('div', 'bar-track'), fill = el('div', 'bar-fill');
-    fill.style.setProperty('--bar-color', color);
-    fill.dataset.value = String(Math.min(100, value / max * 100));
-    track.append(fill);
-    const val = el('div', 'bar-value', reduced ? display : '0');
-    const m = display.match(/\.(\d+)/);
-    const decimals = m ? m[1].length : 0;
-    const suffix = display.replace(/[0-9.]/g, '').trim();
-    row.append(track, val);
-    row._anim = () => {
-      fill.style.width = fill.dataset.value + '%';
-      countUp(val, value, decimals, suffix ? ' ' + suffix : '');
+  function barChart(selector, items, opts = {}) {
+    const root = $(selector);
+    if (!root) return;
+    const max = opts.max || Math.max(...items.map(i => i.value), 1);
+    const min = opts.floor || Math.min(...items.map(i => i.value), 0);
+    const log = !!opts.log;
+    const pos = v => {
+      if (log) {
+        const lo = Math.log10(Math.max(min, 1));
+        const hi = Math.log10(Math.max(max, 10));
+        return Math.max(0, Math.min(100, (Math.log10(Math.max(v, min)) - lo) / (hi - lo) * 100));
+      }
+      return Math.max(0, Math.min(100, v / max * 100));
     };
-    return row;
-  }
 
-  function bars(id, items, max, color, display) {
-    const c = $(id); if (!c) return;
-    c.innerHTML = '';
+    root.innerHTML = "";
+    root.setAttribute("role", "img");
+    root.setAttribute("aria-label", opts.label ||
+      `Bar chart. ${items.map(i => `${i.label}: ${i.display || num(i.value, 1)}`).join(". ")}`);
+
+    const axis = el("div", "chart-axis");
+    (opts.axis || ["0", num(max) + (opts.unit ? " " + opts.unit : "")])
+      .forEach(t => axis.append(el("span", "", t)));
+    root.append(axis);
+
+    const list = el("div", "bar-list");
     items.forEach((it, i) => {
-      const row = barRow(it.label, it.value, display ? display(it.value, it) : String(it.value),
-                         max, color(it, i));
-      c.append(row);
-      if (reduced) row._anim(); else setTimeout(row._anim, i * 60);
+      const row = el("div", "bar-row");
+      const name = el("div", "bar-name", it.label);
+      if (it.sub) name.append(el("span", "bar-sub", it.sub));
+      const track = el("div", "bar-track");
+      const fill = el("div", "bar-fill");
+      fill.style.setProperty("--bar-color", it.color || "var(--accent)");
+      fill.style.transitionDelay = reduced ? "0ms" : (i * 18) + "ms";
+      track.append(fill);
+      if (opts.threshold !== undefined) {
+        const line = el("span", "bar-threshold");
+        line.style.left = pos(opts.threshold) + "%";
+        track.append(line);
+      }
+      const value = el("div", "bar-value", it.display || (num(it.value, opts.digits || 1) + (opts.unit ? " " + opts.unit : "")));
+      row.append(name, track, value);
+      list.append(row);
+      const target = pos(it.value) + "%";
+      if (reduced) fill.style.width = target;
+      else requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = target; }));
+    });
+    root.append(list);
+  }
+
+  const NS = "http://www.w3.org/2000/svg";
+  function svgNode(tag, attrs = {}) {
+    const n = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+    return n;
+  }
+  function svgText(x, y, text, cls, anchor = "start") {
+    const n = svgNode("text", { x, y, class: cls, "text-anchor": anchor });
+    n.textContent = text;
+    return n;
+  }
+
+  function scatterChart(selector, items, opts) {
+    const root = $(selector);
+    if (!root) return { dots: [] };
+    const W = 720, H = 420;
+    const pad = { t: 26, r: 24, b: 50, l: 56 };
+    const [x0, x1] = opts.xDomain;
+    const [y0, y1] = opts.yDomain;
+    const xs = v => pad.l + (v - x0) / (x1 - x0) * (W - pad.l - pad.r);
+    const ys = v => H - pad.b - (v - y0) / (y1 - y0) * (H - pad.t - pad.b);
+
+    root.innerHTML = "";
+    root.setAttribute("role", "img");
+    root.setAttribute("aria-label", opts.label || "Scatter chart");
+    const svg = svgNode("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+    svg.setAttribute("aria-hidden", "true");
+
+    opts.xTicks.forEach(t => {
+      const x = xs(t);
+      svg.append(svgNode("line", { x1: x, y1: pad.t, x2: x, y2: H - pad.b, class: "grid" }));
+      svg.append(svgText(x, H - pad.b + 18, opts.xFormat ? opts.xFormat(t) : String(t), "tick", "middle"));
+    });
+    opts.yTicks.forEach(t => {
+      const y = ys(t);
+      svg.append(svgNode("line", { x1: pad.l, y1: y, x2: W - pad.r, y2: y, class: "grid" }));
+      svg.append(svgText(pad.l - 10, y + 3, opts.yFormat ? opts.yFormat(t) : String(t), "tick", "end"));
+    });
+    svg.append(svgNode("line", { x1: pad.l, y1: H - pad.b, x2: W - pad.r, y2: H - pad.b, class: "axis" }));
+    svg.append(svgNode("line", { x1: pad.l, y1: pad.t, x2: pad.l, y2: H - pad.b, class: "axis" }));
+    svg.append(svgText(W / 2, H - 8, opts.xLabel, "axis-label", "middle"));
+    const yl = svgText(12, H / 2, opts.yLabel, "axis-label", "middle");
+    yl.setAttribute("transform", `rotate(-90 12 ${H / 2})`);
+    svg.append(yl);
+
+    if (opts.threshold !== undefined) {
+      const x = xs(opts.threshold);
+      svg.append(svgNode("line", { x1: x, y1: pad.t, x2: x, y2: H - pad.b, class: "threshold" }));
+      const nearRight = x > W - pad.r - 72;
+      svg.append(svgText(nearRight ? x - 6 : x + 6, pad.t + 12, opts.thresholdLabel || "limit",
+        "threshold-label", nearRight ? "end" : "start"));
+    }
+
+    const dots = [];
+    items.forEach((it, i) => {
+      const x = xs(it.x), y = ys(it.y);
+      const dot = svgNode("circle", {
+        cx: x, cy: y, r: opts.numbered ? 10 : 6,
+        class: "dot" + (it.muted ? " dot--muted" : ""),
+        tabindex: "0"
+      });
+      const title = svgNode("title");
+      title.textContent = `${it.label}: ${it.valueLabel}`;
+      dot.append(title);
+      svg.append(dot);
+      dots.push(dot);
+      if (opts.numbered) {
+        svg.append(svgText(x, y + 3.5, String(i + 1), "point-label", "middle"));
+      } else {
+        const nearRight = x > W - pad.r - 100;
+        const dy = it.labelDy || -9;
+        svg.append(svgText(nearRight ? x - 8 : x + 8, y + dy, it.short || it.label,
+          "point-label" + (it.muted ? " point-label--muted" : ""), nearRight ? "end" : "start"));
+      }
+    });
+    root.append(svg);
+    return { dots };
+  }
+
+  function scatterLegend(selector, items, dots) {
+    const root = $(selector);
+    if (!root) return;
+    root.innerHTML = "";
+    items.forEach((it, i) => {
+      const row = el("div", "legend-row");
+      row.append(el("span", "legend-num", String(i + 1)), el("span", "legend-name", it.short || it.label),
+        el("span", "legend-val", it.valueLabel));
+      row.addEventListener("mouseenter", () => dots[i] && dots[i].classList.add("dot--active"));
+      row.addEventListener("mouseleave", () => dots[i] && dots[i].classList.remove("dot--active"));
+      root.append(row);
     });
   }
 
-  function table(id, headers, rows) {
-    const t = $(id); if (!t) return;
-    t.innerHTML = '';
-    const h = el('tr'); headers.forEach(x => h.append(el('th', '', x)));
-    t.append(el('thead')); t.querySelector('thead').append(h);
-    const body = el('tbody');
-    rows.forEach(r => { const tr = el('tr'); r.forEach((v, i) => tr.append(el('td', i ? 'num' : '', v))); body.append(tr); });
-    t.append(body);
+  function pill(kind, text) {
+    return el("span", "pill pill--" + kind, text);
   }
 
-  function pctScore(s) {
-    const str = String(s);
-    if (str.includes('/') && str.split('/').length === 2) { const [a, b] = str.split('/').map(Number); return Math.round(a / b * 100); }
-    if (str.includes('%')) return Number(str.replace(/[^0-9.]/g, ''));
-    return null;
+  function statusKind(s) {
+    const t = String(s).toLowerCase();
+    if (t.includes("fail")) return "bad";
+    if (t.includes("limited") || t.includes("attempted") || t.includes("not benchmarkable")) return "warn";
+    return "good";
+  }
+
+  function engineTable(selector, rows) {
+    const t = $(selector);
+    if (!t) return;
+    t.innerHTML = "";
+    const head = el("thead"), hr = el("tr");
+    ["Engine", "Status", "Best measured here"].forEach(h => hr.append(el("th", "", h)));
+    head.append(hr);
+    const body = el("tbody");
+    rows.forEach(r => {
+      const tr = el("tr");
+      tr.append(el("td", "", r.engine));
+      const st = el("td");
+      st.append(pill(statusKind(r.status), r.status));
+      const best = el("td", "", r.best || "n/a");
+      best.dataset.label = "Best measured";
+      tr.append(st, best);
+      body.append(tr);
+    });
+    t.append(head, body);
+  }
+
+  function statusParts(s) {
+    const text = clean(s);
+    const bits = text.split(/\s+-\s+/);
+    const head = bits.shift() || text;
+    if (/^pass/i.test(head)) return { kind: "good", label: "pass", detail: bits.join(" - ") };
+    if (/^fail/i.test(head)) return { kind: "bad", label: "fail", detail: bits.join(" - ") };
+    return { kind: "note", label: head, detail: bits.join(" - ") };
+  }
+
+  function sparkMatrix(selector) {
+    const t = $(selector);
+    if (!t) return;
+    t.innerHTML = "";
+    const head = el("thead"), hr = el("tr");
+    ["Task", "Spark 1.7B", "Spark 4B"].forEach(h => hr.append(el("th", "", h)));
+    head.append(hr);
+    const body = el("tbody");
+    D.spark.tasks.forEach(r => {
+      const tr = el("tr");
+      tr.append(el("td", "task", clean(r.task)));
+      [r.small, r.large].forEach((v, i) => {
+        const p = statusParts(v);
+        const td = el("td");
+        td.dataset.label = i === 0 ? "Spark 1.7B" : "Spark 4B";
+        const cell = el("div", "status-cell");
+        cell.append(pill(p.kind, p.label));
+        if (p.detail) cell.append(el("span", "status-copy", p.detail));
+        td.append(cell);
+        tr.append(td);
+      });
+      body.append(tr);
+    });
+    t.append(head, body);
   }
 
   function render() {
-    const hot = 'var(--hot)', cool = 'var(--cool)', green = 'var(--green)', ink = 'var(--ink)';
-    $('#answers').innerHTML = '';
-    $('#machine').textContent = '2× Tesla T4 15 GB · 31 GB RAM · 4 CPU cores · CUDA 13 · PyTorch 2.11 · sm_75 Turing (no BF16 or FP8 hardware)';
+    const topChat = D.llm.reduce((a, b) => a.decodeTokS > b.decodeTokS ? a : b);
+    const inkPass = D.inkling.pass || { single: D.inkling.single, failed: [] };
+    const topInk = inkPass.single[0];
+    const topImage = D.imageModels.reduce((a, b) => a.bestThroughput > b.bestThroughput ? a : b);
+    const topVideo = D.videoModels.reduce((a, b) => a.perClip < b.perClip ? a : b);
 
-    const answers = [
-      { label: 'Fastest chat model', name: 'LFM2.5-8B-A1B', big: '119', unit: 'tokens / second' },
-      { label: 'Best small agent', name: 'Spark 4B', big: '3/3', unit: 'agent tasks passed' },
-      { label: 'Best multimodal chat', name: 'Inkling-2-Mini', big: '26', unit: 'tokens / second · vision works', wide: true },
-      { label: 'Leanest fine-tune', name: 'Unsloth NF4', big: '7.1', unit: 'GB graphics memory' },
-      { label: 'Fastest image model', name: 'FLUX.2 klein 4B', big: '374', unit: 'images / hour' },
+    const stats = [
+      ["Fastest chat reply", num(topChat.decodeTokS) + "<span> tok/s</span>", topChat.model],
+      ["Fastest Inkling GGUF", num(topInk.tg, 1) + "<span> tok/s</span>", topInk.name],
+      ["Fastest image model", num(topImage.bestThroughput) + "<span> img/h</span>", topImage.name],
+      ["Fastest warm clip", num(topVideo.perClip, 1) + "<span> s</span>", videoName(topVideo)],
     ];
-    answers.forEach(a => {
-      const d = el('div', a.wide ? 'answer answer--wide' : 'answer');
-      d.append(el('div', 'label', a.label), el('strong', '', a.name),
-        el('span', 'big', a.big), el('span', 'unit', ' ' + a.unit));
-      $('#answers').append(d);
+    const hs = $("#hero-stats");
+    hs.innerHTML = "";
+    stats.forEach(([label, value, note]) => {
+      const d = el("div");
+      d.append(el("dt", "", label));
+      const dd = el("dd");
+      dd.innerHTML = value;
+      d.append(dd, el("p", "", note));
+      hs.append(d);
     });
 
-    // Chat models
-    const llm = D.llm.slice().sort((a, b) => b.decodeTokS - a.decodeTokS);
-    bars('#llm-bars', llm.map(m => ({ label: m.model, value: m.decodeTokS, m })),
-      130, (it, i) => i === 0 ? hot : cool, v => v + ' tok/s');
-    table('#llm-table', ['Model', 'Reply speed (tok/s)', 'Prompt speed (tok/s)', 'Graphics memory', 'GPUs'],
-      llm.map(m => [m.model, m.decodeTokS, m.prefillTokS === null || m.prefillTokS === undefined ? 'n/a' : m.prefillTokS, m.vramGB + ' GB', m.gpus]));
-    $('#llm-verdict').textContent = 'LFM2.5-8B-A1B replies about 9× faster than the largest dense model and about 4.6× faster than the looped multimodal 26B, while using only one of the two GPUs.';
-
-    bars('#concurrency-bars', D.agentConcurrency.map(x => ({ label: x.agents + ' agent' + (x.agents > 1 ? 's' : ''), value: x.agents === 1 ? 71 : 108, extra: x.aggregate })),
-      120, (it, i) => i ? green : cool, (v, it) => it.extra);
-    bars('#tooleval-bars', D.toolEval.map(x => ({ label: x.metric, value: pctScore(x.score) || 0, raw: x.score }))
-        .filter(x => x.value > 0), 100, (it, i) => i === 3 ? hot : cool,
-        (v, it) => it.raw);
-
-    // Agents
-    bars('#spark-bars', [
-      { label: 'Spark 1.7B', value: 2, hint: 'two tasks passed' },
-      { label: 'Spark 4B', value: 3, hint: 'three tasks passed' }
-    ], 3, (it, i) => i ? hot : cool, (v, it) => it.hint);
-    const tb = D.ternary;
-    bars('#ternary-bars', [
-      { label: 'Ternary 27B · one T4', value: tb.singleT4[0].tg128, hint: 'one GPU' },
-      { label: 'Ternary 27B · two T4s', value: tb.dualT4[0].tg128, hint: 'two GPUs' }
-    ], 25, (it, i) => i ? green : cool, v => v + ' tok/s');
-    table('#spark-table', ['Agent task', 'Spark 1.7B', 'Spark 4B'], D.spark.tasks.map(t => [t.task, t.small, t.large]));
-
-    // Fine-tuning
-    const tune = D.fineTuning.results.map(r => ({
-      label: r.arm.replace(/`/g, '').replace('soup ', ''),
-      value: Math.round(r.peakMiB / 1024 * 10) / 10, raw: r
+    const heroItems = D.llm.map(m => ({
+      x: m.vramGB,
+      y: m.decodeTokS,
+      label: shortModel(m.model),
+      short: shortModel(m.model),
+      valueLabel: `${num(m.decodeTokS)} tok/s at ${m.vramGB} GB`,
+      muted: /2x/i.test(m.gpus),
+      labelDy: /Qwen3.8|Inkling|Gemma/.test(m.model) ? 15 : -9
     }));
-    bars('#tune-bars', tune, 16, (it, i) => i < 2 ? green : hot,
-      (v, it) => it.raw.result === 'OOM' ? 'OOM' : v + ' GB');
-    table('#tune-table', ['Method', 'Result', 'Graphics memory', 'Training loss'],
-      D.fineTuning.results.map(r => [r.arm.replace(/`/g, ''), r.result, Math.round(r.peakMiB/1024*10)/10 + ' GB',
-        r.loss === null ? 'n/a' : r.loss]));
-    $('#tune-verdict').textContent = 'Unsloth uses 7.1 GB. The stock method needs 14.9 GB and runs out of memory with the import blocked. Quality is the same.';
-
-    // Images
-    bars('#image-bars', D.imageModels.map(m => ({ label: m.name, value: m.bestThroughput })),
-      400, (it, i) => i === 0 ? hot : cool, v => v + ' img/h');
-    table('#image-table', ['Model', 'Seconds per image', 'Images per hour', 'Graphics memory', 'Quality score'],
-      D.imageModels.map(m => [m.name, m.coldMedian, m.bestThroughput, Math.round(m.peakVramMiB/1024) + ' GB', m.qualityScore]));
-
-    // Video
-    bars('#video-bars', D.videoModels.map(m => ({ label: m.model + ' · ' + m.frames + 'f', value: m.perClip })),
-      120, (it, i) => i === 0 ? ink : hot, v => v + ' s');
-    table('#video-table', ['Configuration', 'Frames', 'Seconds per clip', 'Total seconds', 'Graphics memory', 'Quality score'],
-      D.videoModels.map(m => [m.model, m.frames, m.perClip, m.wall, Math.round(m.peakVramMiB/1024) + ' GB', m.qualityScore]));
-
-    // H3
-    bars('#h3-bars', D.h3.weightsGiB.map(w => ({ label: w.name, value: w.gib })),
-      140, (it, i) => i === 3 ? hot : [ink, 'var(--amber)', green][i] || cool,
-      v => v + ' GB');
-    table('#h3-table', ['Model precision', 'Memory needed (GB)', 'Fits one T4'],
-      D.h3.weightsGiB.map(w => [w.name, w.gib, w.gib <= 15 ? 'yes' : 'no']));
-
-    // Inkling-2-Mini
-    const inkData = D.inkling;
-    const inkPass = inkData.pass || {single: inkData.single, failed: []};
-    bars('#inkling-bars', inkPass.single.map(m => ({ label: m.name, value: m.tg })),
-      45, (it, i) => i === 0 ? hot : cool, v => v + ' tok/s');
-    bars('#inkling-memory-bars', inkPass.single.map(s => ({ label: s.name, value: s.sizeGiB, fits: s.sizeGiB <= 12.7 })),
-      24, (it, i) => it.fits ? green : hot,
-      (v, it) => it.fits ? v + ' GB · fits' : v + ' GB · too big');
-    table('#inkling-table',
-      ['Quant', 'File size', 'Reply tok/s', 'Prompt 512', 'Prompt 4K', 'Prompt 16K/32K', 'Graphics memory', 'Agent'],
-      inkPass.single.map(m => [m.name, m.sizeGiB + ' GB', m.tg, m.pp,
-        m.pp4096 === null ? 'n/a' : m.pp4096,
-        m.ppLong === null ? 'n/a' : m.ppLong + ' @ ' + Math.round(m.longCtx / 1024) + 'K',
-        Math.round(m.peakVramMiB / 1024) + ' GB', m.agent]));
-    table('#inkling-size-table',
-      ['Quant', 'File size (GB)', 'Fits one 15 GB T4', 'Reply speed (tok/s)', 'Agent smoke test'],
-      inkPass.single.map(s => [s.name, s.sizeGiB, s.sizeGiB <= 12.7 ? 'yes' : 'no',
-        s.tg, s.agent]));
-    table('#inkling-vision-table', ['Vision configuration', 'Seconds per image chat', 'Graphics memory', 'Result'],
-      inkData.vision.map(v => [v.config, v.wallS === '' ? 'n/a' : v.wallS,
-        Math.round(v.peakVramMiB / 1024) + ' GB', v.result]));
-    const fastest = inkPass.single[0];
-    $('#inkling-verdict').textContent = inkPass.engine + '. ' + fastest.name + ' is fastest at ' +
-      fastest.tg + ' tok/s with ' + Math.round(fastest.peakVramMiB / 1024) + ' GB VRAM; every working quant passed both agent tasks. ' +
-      (inkPass.failed.length ? inkPass.failed[0].name + ' did not load: ' + inkPass.failed[0].note + '. ' : '') +
-      inkData.hybridNote;
-
-    // Engines (last content chapter)
-    if (D.engines) {
-      table('#engines-table', ['#', 'Engine', 'Status on 2x T4', 'Best measured here'],
-        D.engines.inference.map(e => [e.rank, e.engine, e.status, e.best || 'n/a']));
-      table('#engines-ft-table', ['#', 'Fine-tuning engine', 'Status on 2x T4', 'Best measured here'],
-        D.engines.finetuning.map(e => [e.rank, e.engine, e.status, e.best || 'n/a']));
-      $('#engines-verdict').textContent = D.engines.verdict;
-    }
-
-    $('#verdicts').textContent = 'Smaller models often win here. A 6B image model outruns the 33B one, an 8B mixture-of-experts chat model outruns a 27B dense one, a smaller text encoder is what lets the video model run at all, and a looped 26B fits one T4 only below 4-bit.';
-    $('#limits').innerHTML = '';
-    D.limitations.forEach(t => { const li = el('li', '', t); $('#limits').append(li); });
-    $('#sources').innerHTML = 'Source: personal research and benchmarking notes from <a href="https://blog.sdad.pro/" target="_blank" rel="noopener">blog.sdad.pro</a>.';
-  }
-
-  function initHints() {
-    document.querySelectorAll('.table-wrap:not(.free)').forEach(w => {
-      const h = el('p', 'table-hint', 'Swipe sideways for every column →');
-      w.after(h);
+    scatterChart("#hero-scatter", heroItems, {
+      xDomain: [0, 24], yDomain: [0, 130],
+      xTicks: [0, 5, 10, 15, 20], yTicks: [0, 30, 60, 90, 120],
+      xLabel: "graphics memory (GB)", yLabel: "reply speed (tok/s)",
+      label: "Model speed versus graphics memory"
     });
-  }
-  class MxClip extends HTMLElement {
-    connectedCallback() {
-      if (this.dataset.ready) return;
-      this.dataset.ready = '1';
-      const v = document.createElement('video');
-      v.className = 'mx-video';
-      v.muted = true; v.playsInline = true; v.preload = 'none';
-      v.poster = this.getAttribute('poster');
-      v.dataset.src = this.getAttribute('src');
-      v.setAttribute('aria-label', this.getAttribute('caption') || 'Benchmark diagram');
-      const btn = document.createElement('button');
-      btn.className = 'mx-replay'; btn.type = 'button'; btn.textContent = 'Replay';
-      const cap = document.createElement('div');
-      cap.className = 'mx-cap'; cap.textContent = this.getAttribute('caption') || '';
-      this.append(btn, v, cap);
-      btn.addEventListener('click', () => {
-        if (!v.src) v.src = v.dataset.src;
-        v.currentTime = 0;
-        if (!reduced) v.play().catch(() => {});
-      });
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver(es => es.forEach(e => {
-          if (e.isIntersecting) {
-            if (!v.src) v.src = v.dataset.src;
-            if (!reduced) v.play().catch(() => {});
-          } else if (!v.paused) v.pause();
-        }), { threshold: .35 });
-        io.observe(this);
-      } else { v.src = v.dataset.src; }
-    }
-  }
-  if (!customElements.get('mx-clip')) customElements.define('mx-clip', MxClip);
 
-  render(); initHints();
+    const chat = D.llm.slice().sort((a, b) => b.decodeTokS - a.decodeTokS);
+    barChart("#chat-bars", chat.map(m => ({
+      label: shortModel(m.model),
+      sub: m.gpus,
+      value: m.decodeTokS,
+      display: num(m.decodeTokS, 1) + " tok/s",
+      color: /2x/i.test(m.gpus) ? "var(--ink-2)" : "var(--accent)"
+    })), { max: 130, unit: "tok/s", label: "Reply speed by chat model" });
+
+    barChart("#prompt-bars", chat.map(m => ({
+      label: shortModel(m.model),
+      sub: m.prefillTokS === null || m.prefillTokS === undefined ? "not measured" : m.gpus,
+      value: m.prefillTokS || 0,
+      display: m.prefillTokS === null || m.prefillTokS === undefined ? "n/a" : num(m.prefillTokS) + " tok/s",
+      color: /2x/i.test(m.gpus) ? "var(--ink-2)" : "var(--accent)"
+    })), { max: 1450, unit: "tok/s", label: "Prompt speed by chat model" });
+
+    $("#chat-insight").textContent =
+      "LFM2.5-8B-A1B is the fastest model for a single card at " + num(topChat.decodeTokS) +
+      " tok/s. It is about 9x faster than the 27B dense model and about 3x faster than Inkling. " +
+      "Qwen3-Coder-30B is quick, but only reaches that speed by using both T4s.";
+
+    table("#chat-table",
+      ["Model", "Reply tok/s", "Prompt tok/s", "VRAM (GB)", "GPUs"],
+      chat.map(m => [m.model, num(m.decodeTokS, 1),
+        m.prefillTokS === null || m.prefillTokS === undefined ? "n/a" : num(m.prefillTokS),
+        m.vramGB, m.gpus]));
+
+    const inkItems = inkPass.single.map(m => ({
+      x: m.sizeGiB,
+      y: m.tg,
+      label: m.name,
+      short: m.name.replace("ISTA GSQ-RCO ", "ISTA ").replace("Bonsai QAT v2 Mobile", "Bonsai QAT"),
+      valueLabel: `${num(m.tg, 1)} tok/s, ${m.sizeGiB} GB, ${m.agent} agent`
+    }));
+    const inkChart = scatterChart("#inkling-scatter", inkItems, {
+      xDomain: [4, 16], yDomain: [28, 41],
+      xTicks: [4, 8, 12, 16], yTicks: [28, 32, 36, 40],
+      xLabel: "file size (GB)", yLabel: "reply speed (tok/s)",
+      threshold: 15, thresholdLabel: "one T4: 15 GB",
+      numbered: true,
+      label: "Inkling speed versus file size, with the 15 GB line"
+    });
+    scatterLegend("#inkling-legend", inkItems, inkChart.dots);
+
+    const picks = [
+      ["Fastest here", topInk.name, `${num(topInk.tg, 1)} tok/s · 32K context`],
+      ["Best quality claim", "ISTA GSQ-RCO IQ3_S", "99.2% vendor recovery · 10.6 GB"],
+      ["Best tool-call evidence", "Ora 2.6bpw", "97.9% retention · 34.0 tok/s"],
+    ];
+    const ps = $("#inkling-picks");
+    ps.innerHTML = "";
+    picks.forEach(([k, n, v]) => {
+      const d = el("div", "pick");
+      d.append(el("span", "", k), el("strong", "", n), el("em", "", v));
+      ps.append(d);
+    });
+    $("#inkling-verdict").textContent =
+      "The fastest file is " + topInk.name + " at " + num(topInk.tg, 1) +
+      " tok/s, with 32K context in " + Math.round(topInk.peakVramMiB / 1024) +
+      " GB of VRAM. Every working file passed both agent tasks. AP-IQ2_XXS is the one failure: its NVFP4 tensors have no weight scale, so the file does not load.";
+
+    table("#inkling-table",
+      ["Quant", "File GB", "Reply tok/s", "Prompt 512", "Prompt 4K", "Long prompt", "VRAM (GB)", "Agent"],
+      inkPass.single.map(m => [m.name, num(m.sizeGiB, 1), num(m.tg, 1), num(m.pp),
+        m.pp4096 === null ? "n/a" : num(m.pp4096),
+        m.ppLong === null ? "n/a" : num(m.ppLong) + " @ " + Math.round(m.longCtx / 1024) + "K",
+        num(m.peakVramMiB / 1024, 1), m.agent]));
+    const visionOk = D.inkling.vision.find(v => v.result === "works");
+    $("#vision-note").textContent = visionOk
+      ? "Vision still works on the older " + visionOk.config.replace(", one T4", "") +
+        ": " + visionOk.wallS + " s per image chat. The other projector row runs out of memory during image encode."
+      : "";
+
+    sparkMatrix("#spark-matrix");
+    barChart("#ternary-bars", [
+      { label: "One T4", sub: "PQ2_0", value: D.ternary.singleT4[0].tg128, display: num(D.ternary.singleT4[0].tg128, 1) + " tok/s", color: "var(--accent)" },
+      { label: "Two T4s", sub: "split across cards", value: D.ternary.dualT4[0].tg128, display: num(D.ternary.dualT4[0].tg128, 1) + " tok/s", color: "var(--good)" }
+    ], { max: 26, unit: "tok/s", label: "Ternary 27B one card versus two cards" });
+
+    table("#agent-table",
+      ["Agent task", "Spark 1.7B", "Spark 4B"],
+      D.spark.tasks.map(t => [clean(t.task), clean(t.small), clean(t.large)]));
+
+    barChart("#image-bars", D.imageModels.map(m => ({
+      label: m.name,
+      sub: `${m.steps} steps · ${m.bestMode.replace(/_/g, " ")}`,
+      value: m.bestThroughput,
+      display: num(m.bestThroughput) + " img/h",
+      color: "var(--accent)"
+    })), { max: 400, unit: "img/h", label: "Images per hour by model" });
+
+    barChart("#video-bars", D.videoModels.map(m => ({
+      label: videoName(m),
+      sub: `${m.frames} frames · ${m.steps} steps`,
+      value: m.perClip,
+      display: num(m.perClip, 1) + " s",
+      color: m.perClip < 60 ? "var(--good)" : "var(--accent)"
+    })), {
+      max: 1200, floor: 10, log: true,
+      axis: ["10 s", "100 s", "1000 s"],
+      label: "Video seconds per clip, log scale"
+    });
+
+    table("#image-table",
+      ["Model", "Seconds / image", "Images / hour", "VRAM (GB)", "Quality score"],
+      D.imageModels.map(m => [m.name, num(m.coldMedian, 1), num(m.bestThroughput), (m.peakVramMiB / 1024).toFixed(1), m.qualityScore]));
+
+    table("#video-table",
+      ["Configuration", "Frames", "Seconds / clip", "Total seconds", "VRAM (GB)", "Quality score"],
+      D.videoModels.map(m => [videoName(m), m.frames, num(m.perClip, 1), num(m.wall, 1), (m.peakVramMiB / 1024).toFixed(1), m.qualityScore]));
+
+    barChart("#tune-bars", D.fineTuning.results.map(r => ({
+      label: clean(r.arm).replace(/^soup /, ""),
+      sub: r.result === "OOM" ? "ran out of memory" : "completed",
+      value: r.peakMiB / 1024,
+      display: r.result === "OOM" ? "OOM" : num(r.peakMiB / 1024, 1) + " GB",
+      color: r.result === "OOM" ? "var(--bad)" : "var(--good)"
+    })), { max: 16, unit: "GB", threshold: 15, label: "Fine-tuning memory use" });
+
+    barChart("#h3-bars", D.h3.weightsGiB.map(w => ({
+      label: w.name,
+      value: w.gib,
+      display: num(w.gib, 1) + " GB",
+      color: w.gib <= 15 ? "var(--good)" : "var(--ink-2)"
+    })), { max: 130, unit: "GB", threshold: 15, label: "MiniMax-H3 weights versus one T4" });
+
+    table("#tune-table",
+      ["Method", "Result", "Peak memory", "Loss"],
+      D.fineTuning.results.map(r => [clean(r.arm), r.result, num(r.peakMiB / 1024, 1) + " GB", r.loss === null ? "n/a" : r.loss]));
+
+    table("#h3-table",
+      ["Precision", "Memory needed (GB)", "Fits one T4"],
+      D.h3.weightsGiB.map(w => [w.name, w.gib, w.gib <= 15 ? "yes" : "no"]));
+
+    engineTable("#engines-table", D.engines.inference);
+    engineTable("#engines-ft-table", D.engines.finetuning);
+    $("#engines-verdict").textContent = D.engines.verdict;
+
+    const limits = $("#limits");
+    limits.innerHTML = "";
+    D.limitations.forEach(t => limits.append(el("li", "", clean(t))));
+    $("#sources").innerHTML = "Source: personal research and benchmarking notes at <a href=\"https://blog.sdad.pro/\" target=\"_blank\" rel=\"noopener\">blog.sdad.pro</a>.";
+    $("#generated").textContent = "Data updated " + D.generated + ".";
+  }
+
+  render();
+
+  document.querySelectorAll(".mobile-menu a").forEach(a => {
+    a.addEventListener("click", () => {
+      const menu = a.closest(".mobile-nav");
+      if (menu) menu.open = false;
+    });
+  });
 })();

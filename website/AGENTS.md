@@ -12,18 +12,22 @@ Static benchmark visualisation site: all measured data, rendered with lightweigh
 ## Local Contracts
 - Never hand-edit numbers into the HTML; regenerate `data.js` from the unified benchmark files.
 - No runtime dependencies, web fonts or chart libraries.
-- Clips must have a poster and must not autoplay offscreen.
-- Every chart has an equivalent table.
+- No video, autoplay clips or poster frames. Charts are DOM or inline SVG and must stay readable without animation.
+- Every chart has an equivalent `<details>` table.
+- Long tables stay behind a native disclosure; the visible section keeps one chart and one plain-language interpretation.
 
 ## Work Guidance
-- Keep the dark-field/hairline/monospace palette and numerals; avoid gradients and glow.
-- Re-run the oil-ui screenshot tool after visual changes and keep evidence in the task directory.
+- Keep the cool-paper, ink and signal-vermillion palette; avoid gradients, glow, glass and stacked decorative cards.
+- Use sans display type and monospace numbers. Do not bring back the old serif/dark dashboard direction.
+- Check light, dark and 390 px mobile layouts. Capture evidence with Playwright.
 
 ## Verification
 - `node --check app.js`
 - `python3 scripts/build_data.py`
+- `python3 scripts/build_geo_assets.py`
+- `python3 scripts/check_data.py`
+- Serve the folder and capture desktop light, desktop dark and mobile screenshots; record console errors, failed requests and horizontal overflow in `shots/report.json`.
 - `node ../scripts/verify-dox.mjs ..` from the unified root.
-- `node /Users/saiduttaabhishekdash/.agents/skills/oil-ui/scripts/shoot.mjs index.html --size 1280x900,390x844 --full`
 
 ## Child DOX Index
 - `website/docs/AGENTS.md` - design direction and visual evidence
