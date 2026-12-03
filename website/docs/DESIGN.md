@@ -38,9 +38,11 @@ numbers, and a speed-versus-memory map of the chat models.
   for every chapter. The charts now carry the explanation.
 
 ## Page structure
-Masthead -> measured field guide -> chat/coding -> Inkling on one card ->
-Spark 1.7B vs 4B -> Ternary 27B long context -> images and video -> memory
-limit -> engines -> how to read this -> sources.
+Masthead -> workload finder with quick answers -> chat/coding -> Inkling on
+one card -> Spark 1.7B vs 4B -> Bonsai 2.5 27B long context -> images and
+video -> memory limit -> engines and failures -> how to read this -> sources.
+The desktop nav groups those chapters under Language and Reliability; below
+920 px the same links move into one scrollable menu.
 
 Each chapter uses one of three layouts, not the same card row nine times:
 full-width chart, split chart/interpretation, or a table-led matrix.

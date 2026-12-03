@@ -69,20 +69,20 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | Throughput (thinking on, T4) | ~16 tok/s | ~12 tok/s |
 | Trivial-Q thinking length | 179 tokens (verbose) | 54 tokens (decisive) |
 
-## Ternary 27B context memory
+## Bonsai 2 27B (old baseline) context memory
 | Context | VRAM | Notes |
 |---|---|---|
 | 4k | ~7.2 GB (single T4) | weights only + tiny KV |
 | 64k | 12.4 GB (6.15 + 6.29 split) | opencode server config |
 | 262144 (full) | 26.2 GB (13.0 + 13.2 split) | loads and serves on 2xT4 |
 
-## Ternary 27B, one T4
+## Bonsai 2 27B (old baseline), one T4
 | Packing | Prompt tok/s | Reply tok/s |
 |---|---|---|
 | PQ2_0 | 293.9 | 15.1 |
 | PTQ1_0 | 200.3 | 15.4 |
 
-## Ternary 27B, two T4s
+## Bonsai 2 27B (old baseline), two T4s
 | Packing | Prompt tok/s | Reply tok/s |
 |---|---|---|
 | PQ2_0 | 313.0 | 22.9 |
@@ -90,8 +90,8 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 ## Bonsai 2.5 27B throughput
 | Model | Runtime | 512 | 4K | 16K | 32K | 64K | Peak VRAM | Agent |
 |---|---|---|---|---|---|---|---|---|
-| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 4/2 |
-| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 4/2 |
+| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 2/2 |
+| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 2/2 |
 
 ## Bonsai 2.5 27B context
 | Model | Cards | Context | VRAM | Result |
@@ -197,7 +197,7 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 ## Inference engines on 2x T4
 | # | Engine | Status | Best measured | What it ran |
 |---|---|---|---|---|
-| 1 | llama.cpp (GGUF text) | works | 38.39 tok/s text (Inkling-2-Mini) | 38.39 tok/s on drofn 8GB-32K at 32K context; 26.5 tok/s on the older Inkling quant with vision at 37.3 s per image chat; 22.9 tok/s on Ternary 27B on both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not |
+| 1 | llama.cpp (GGUF text) | works | 38.39 tok/s text (Inkling-2-Mini) | 38.39 tok/s on drofn 8GB-32K at 32K context; 26.5 tok/s on the older Inkling quant with vision at 37.3 s per image chat; 34.46 tok/s on Bonsai 2.5 PTQ1_0 across both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not |
 | 2 | stable-diffusion.cpp (GGUF image) | works | 374 images/hour (FLUX.2 klein) | 374 images/hour (FLUX.2 klein); native 4096px H3 at 5.5 images/hour; all four image models and every measured H3 track; build from source with the architecture pinned to sm_75 |
 | 3 | diffusers (video and native pipelines) | works | 27.6 s per warm clip (LTX 2B) | LTX 2B distilled at 27.6 s per warm clip; CogVideoX-2b at 1053 s; the video project; no FP4/FP8 checkpoints on T4 (Inkling native needs ~53 GB dequant) |
 | 4 | Ollama | works, lags new archs | 119 tok/s (LFM2.5-8B-A1B, warm) | 119 tok/s on LiquidAI LFM2.5-8B-A1B (warm server); the chat leaderboard; fails on inkling2_loop and MLX-only tags |
@@ -238,8 +238,8 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | bonsai25-ptq-mtp-off | Bonsai 2.5 PTQ1_0 MTP off | chat, coding, agent | 1 | measured_pass | warm | 31.34 tok/s |
 | bonsai25-ptq-mtp | Bonsai 2.5 PTQ1_0 MTP on | chat, coding, agent | 1 | measured_pass | warm | 52.92 tok/s |
 | bonsai25-q2-mtp | Bonsai 2.5 Q2_0 MTP on | chat, coding, agent | 1 | measured_pass | warm | 27.74 tok/s |
-| bonsai25-ptq-vision | Bonsai 2.5 PTQ1_0 + Q8 mmproj | vision, chat | 1 | measured_pass | warm | 28.257446647856163 tok/s |
-| bonsai25-q2-vision | Bonsai 2.5 Q2_0 + Q8 mmproj | vision, chat | 1 | measured_pass | warm | 14.169721674145647 tok/s |
+| bonsai25-ptq-vision | Bonsai 2.5 PTQ1_0 + Q8 mmproj | vision, chat | 1 | measured_pass | warm | 21.8 s/image chat |
+| bonsai25-q2-vision | Bonsai 2.5 Q2_0 + Q8 mmproj | vision, chat | 1 | measured_pass | warm | 63.6 s/image chat |
 | bonsai2-pq2_0 | Bonsai 2 27B PQ2_0 (old) | chat | 1 | measured_pass | warm | 15.1 tok/s |
 | bonsai2-ptq1_0 | Bonsai 2 27B PTQ1_0 (old) | chat | 1 | measured_pass | warm | 15.4 tok/s |
 | image-flux2-klein-4b | FLUX.2 klein 4B | image | 2 | measured_pass | warm batch | 374 img/h |
@@ -256,7 +256,6 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | ft-unsloth-native | 8B QLoRA: unsloth_native | finetuning | 1 | measured_pass | cold | 7111.0 MiB peak |
 | ft-soup-backend-unsloth | 8B QLoRA: soup backend: unsloth | finetuning | 1 | measured_pass | cold | 7109.0 MiB peak |
 | ft-soup-backend-transformers-unsloth-installed | 8B QLoRA: soup backend: transformers (unsloth installed) | finetuning | 1 | measured_pass | cold | 14867.0 MiB peak |
-| ft-soup-backend-transformers-unsloth-blocked | 8B QLoRA: soup backend: transformers (unsloth blocked) | finetuning | 1 | measured_pass | cold | 14817.0 MiB peak |
 
 ## Failures and abandoned runs
 | Model | Engine | Stage | Status | Cause | Retry? |
@@ -271,7 +270,7 @@ Full report: https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/inkli
 | MiniMax-H3-Image with Qwen3-VL-32B encoder | stable-diffusion.cpp | tensor load | measured_failure | Host-RAM OOM (SIGKILL): 18.2 GB encoder plus 13.6 GB DiT exceeds 31 GiB. | Use the 4B text encoder; the 32B encoder cannot fit this box. |
 | LTX-Video 13B distilled NF4 | diffusers | download | abandoned | The writable layer hit its quota after 57 GB of a 93 GB download. | Needs a session with a larger writable disk before it can be measured. |
 | Two LTX-Video 2B processes, one per card | diffusers | run | measured_failure | Each process needs about 20 GB of host RAM; two copies exceed 31 GiB. | Run one process. The second card does not help without model sharding. |
-| 8B QLoRA via transformers with Unsloth blocked | transformers Trainer | training step | measured_failure | Peak memory reached 14.8 GB and the run was killed. | Use the Unsloth path, which peaks at 7.1 GB. |
+| 8B QLoRA via transformers with Unsloth blocked | transformers Trainer | training step | measured_failure | Peak memory reached 14.5 GiB (14,817 MiB) and the run was killed. | Use the Unsloth path, which peaks at 6.9 GiB. |
 | Kromoss MOSS-Image 5B | ComfyUI / diffusers | download | planned | The sweep was aborted during the first weight download; no result row exists. | Planned, not measured. Do not treat it as a result. |
 | LongCat-Video-Avatar 1.6 | n/a | download | abandoned | The writable overlay (~96 GB) is smaller than the ~112 GB both-repo download. | Needs a larger disk before any generation can be measured. |
 | MiniMax-H3 in ComfyUI | ComfyUI | workflow setup | abandoned | Needs a GGUF-aware workflow and a nonstandard encoder; no run completed. | Use stable-diffusion.cpp for H3 instead. |

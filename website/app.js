@@ -15,6 +15,7 @@
 
   const num = (v, digits = 0) =>
     Number(v).toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  const gib = (mib, digits = 1) => num(mib / 1024, digits);
   const clean = s => String(s).replace(/\*\*/g, "").replace(/`/g, "").replace(/\s*—\s*/g, " - ");
   const shortModel = name => clean(name)
     .replace("LiquidAI ", "")
@@ -257,37 +258,52 @@
   }
 
   const FIND_TASKS = [
-    { id: "chat", label: "Chat and general inference", tags: ["chat"],
+    { id: "chat", label: "Chat and general questions", short: "Chat", tags: ["chat"],
+      section: "#chat", evidenceLabel: "Read chat evidence",
+      note: "Reply speed is what you feel while the model writes. Prompt speed is in the chart below.",
       value: r => r.measurements.decodeTokS,
       metric: r => [num(r.measurements.decodeTokS, 1), "tok/s"] },
-    { id: "coding", label: "Coding and code generation", tags: ["coding"],
+    { id: "coding", label: "Write or debug code", short: "Chat", tags: ["coding"],
+      section: "#chat", evidenceLabel: "Read chat evidence",
+      note: "Ranks by coding-agent tasks passed, then reply speed. A model that is fast but fails the task is not the answer.",
       value: r => agentRatio(r) * 1000 + (r.measurements.decodeTokS || 0) / 100,
       metric: r => [num(r.measurements.decodeTokS, 1), "tok/s"] },
-    { id: "agent", label: "Tool-using agents", tags: ["agent"],
+    { id: "agent", label: "Run an agent with tools", short: "Agents", tags: ["agent"],
+      section: "#agents", evidenceLabel: "Read the Spark section",
+      note: "Ranks by agent tasks passed, then speed. The task loops edit files and run tests, not just answer questions.",
       value: r => agentRatio(r) * 1000 + (r.measurements.decodeTokS || 0) / 100,
       metric: r => {
         const m = r.measurements;
         return m.agentTotal ? [m.agentPassed + " / " + m.agentTotal, "agent tasks"] : [num(m.decodeTokS, 1), "tok/s"];
       } },
-    { id: "longcontext", label: "Long-context inference", tags: ["long-context"],
-      needContext: 102400,
+    { id: "longcontext", label: "Read long documents", short: "Long context", tags: ["long-context"],
+      section: "#ternary", evidenceLabel: "Read the long-context section", needContext: 102400,
+      note: "Only configurations measured at 100K context or more are eligible. 32K is enough for most codebases.",
       value: r => r.measurements.decodeTokS,
       metric: r => [num(r.measurements.decodeTokS, 1), "tok/s"] },
-    { id: "image", label: "Image generation", tags: ["image"],
+    { id: "image", label: "Generate images", short: "Media", tags: ["image"],
+      section: "#media", evidenceLabel: "Read the media section",
+      note: "Throughput is batched across both cards. A single cold image takes longer; that is listed in the media table.",
       value: r => r.measurements.imagesPerHour ||
         (r.measurements.secondsPerImage ? 3600 / r.measurements.secondsPerImage : 0),
       metric: r => r.measurements.imagesPerHour
         ? [num(r.measurements.imagesPerHour), "images/hour"]
         : [num(r.measurements.secondsPerImage, 1), "s per image"] },
-    { id: "video", label: "Video generation", tags: ["video"],
+    { id: "video", label: "Generate short video", short: "Media", tags: ["video"],
+      section: "#media", evidenceLabel: "Read the media section",
+      note: "Lower seconds per clip is better. All clips are short; this is not a full-length video result.",
       value: r => r.measurements.secondsPerClip ? 1 / r.measurements.secondsPerClip : 0,
       metric: r => [num(r.measurements.secondsPerClip, 1), "s per clip"] },
-    { id: "vision", label: "Image understanding", tags: ["vision"],
+    { id: "vision", label: "Understand an image", short: "Inkling", tags: ["vision"],
+      section: "#inkling", evidenceLabel: "Read the vision result",
+      note: "Seconds per image chat includes reading the image and writing the answer.",
       value: r => r.measurements.secondsPerImageChat ? 1 / r.measurements.secondsPerImageChat : 0,
       metric: r => [num(r.measurements.secondsPerImageChat, 1), "s per image chat"] },
-    { id: "finetune", label: "Fine-tuning", tags: ["finetuning"],
+    { id: "finetune", label: "Fine-tune an 8B model", short: "Memory", tags: ["finetuning"],
+      section: "#memory", evidenceLabel: "Read the memory section",
+      note: "Lower peak memory is better. Every row here completed; the run that ran out of memory is in the failure table.",
       value: r => -Math.round((r.measurements.peakVramMiB || 1e9) / 100),
-      metric: r => [num(r.measurements.peakVramMiB / 1024, 1), "GB peak"] },
+      metric: r => [gib(r.measurements.peakVramMiB), "GiB peak"] },
   ];
 
   function agentRatio(r, fallback = 0.5) {
@@ -311,6 +327,7 @@
         if (am == null && bm == null) return task.value(b) - task.value(a);
         if (am == null) return 1;
         if (bm == null) return -1;
+        if (Math.abs(am - bm) < 256) return task.value(b) - task.value(a);
         return am - bm || task.value(b) - task.value(a);
       }
       if (priority === "quality") {
@@ -325,6 +342,9 @@
     });
   }
 
+  const memText = r => r.measurements.peakVramNote ||
+    (r.measurements.peakVramMiB ? gib(r.measurements.peakVramMiB) + " GiB" : "not recorded");
+
   function findCard(r, task, primary) {
     const m = r.measurements;
     const card = el("div", primary ? "find-card" : "find-alt");
@@ -338,11 +358,12 @@
     head.append(metric);
     card.append(head);
     const facts = el("dl", "find-facts");
+    const usesContext = task.tags.some(t => ["chat", "coding", "agent", "long-context", "vision"].includes(t));
     [
       ["Cards", r.gpus === 2 ? "2 T4s" : "1 T4"],
-      ["Peak memory", m.peakVramMiB ? num(m.peakVramMiB / 1024, 1) + " GB" : "not recorded"],
-      ["Context", r.model.context ? Math.round(r.model.context / 1024) + "K tested" : "not recorded"],
-      ["Protocol", r.protocol],
+      ["Peak memory", memText(r)],
+      ...(usesContext ? [["Context", r.model.context ? Math.round(r.model.context / 1024) + "K tested" : "not tested"]] : []),
+      ["Engine", (r.runtime.engine || "see source") + " · " + r.protocol],
     ].forEach(([k, v]) => {
       const d = el("div");
       d.append(el("dt", "", k), el("dd", "", v));
@@ -356,13 +377,18 @@
       caveats.forEach(c => list.append(el("li", "", clean(c))));
       card.append(list);
     }
+    const links = el("div", "find-links");
     if (r.evidence.source) {
       const a = el("a", "quiet-link", "Source report");
       a.href = GH + encodeURI(r.evidence.source);
       a.target = "_blank";
       a.rel = "noopener";
-      card.append(a);
+      links.append(a);
     }
+    const evidence = el("a", "quiet-link", task.evidenceLabel || "Read the evidence");
+    evidence.href = task.section;
+    links.append(evidence);
+    card.append(links);
     return card;
   }
 
@@ -375,13 +401,26 @@
       taskSel.append(o);
     });
     const root = $("#find-result");
+    const params = new URLSearchParams(location.search);
+    const pick = (sel, key) => {
+      if (params.get(key) && [...$(sel).options].some(o => o.value === params.get(key))) {
+        $(sel).value = params.get(key);
+      }
+    };
+    pick("#find-task", "task");
+    pick("#find-gpus", "gpus");
+    pick("#find-ctx", "ctx");
+    pick("#find-priority", "priority");
 
-    function update() {
+    function update(syncUrl) {
       const task = FIND_TASKS.find(t => t.id === taskSel.value) || FIND_TASKS[0];
       const gpus = $("#find-gpus").value;
       const ctx = Number($("#find-ctx").value || 0);
       const priority = $("#find-priority").value;
-      const need = Math.max(ctx, task.needContext || 0);
+      const usesContext = task.tags.some(t => ["chat", "coding", "agent", "long-context", "vision"].includes(t));
+      const need = usesContext ? Math.max(ctx, task.needContext || 0) : 0;
+      $("#find-ctx").disabled = !usesContext;
+      $("#find-task-note").textContent = task.note;
       const list = D.index.records.filter(r =>
         r.status === "measured_pass" &&
         r.recommendation.tier !== "avoid" &&
@@ -393,12 +432,13 @@
       if (!found.length) {
         const none = el("div", "find-card find-card--none");
         none.append(el("h3", "", "No measured match"));
-        none.append(el("p", "", "Nothing in this repository was measured inside those limits. Trying to run it would be an untested guess, so this page will not recommend it."));
+        none.append(el("p", "", "Nothing in this repository was measured inside those limits. Try Either cards, a different job, or a lower context filter. This page will not recommend an untested setup."));
         root.append(none);
       } else {
-        const primary = findCard(found[0], task, true);
-        root.append(primary);
+        root.append(findCard(found[0], task, true));
         if (found.length > 1) {
+          const sub = el("p", "find-alt-head", "Also measured");
+          root.append(sub);
           const alts = el("div", "find-alts");
           found.slice(1, 3).forEach(r => alts.append(findCard(r, task, false)));
           root.append(alts);
@@ -407,10 +447,55 @@
       const scope = D.index.records.filter(r => r.status === "measured_pass").length;
       $("#find-note").textContent = "Ranking uses " + scope +
         " measured configurations. Filters remove anything whose status is not a completed run, so a blank result is a real gap in the evidence, not a missing default.";
+      if (syncUrl) {
+        const q = new URLSearchParams();
+        q.set("task", task.id);
+        if (gpus) q.set("gpus", gpus);
+        if (ctx) q.set("ctx", String(ctx));
+        if (priority !== "speed") q.set("priority", priority);
+        history.replaceState(null, "", "?" + q.toString() + location.hash);
+      }
     }
     ["#find-task", "#find-gpus", "#find-ctx", "#find-priority"].forEach(s =>
-      $(s).addEventListener("change", update));
-    update();
+      $(s).addEventListener("change", () => update(true)));
+    update(false);
+
+    const glance = $("#find-glance");
+    if (glance) {
+      glance.innerHTML = "";
+      const head = el("thead"), hr = el("tr");
+      ["Job", "Best measured", "Key result", "Peak memory", "Cards", "Evidence"].forEach(h => hr.append(el("th", "", h)));
+      head.append(hr);
+      const body = el("tbody");
+      FIND_TASKS.forEach(task => {
+        const eligible = D.index.records.filter(r =>
+          r.status === "measured_pass" && r.recommendation.tier !== "avoid" &&
+          task.tags.some(tag => r.tasks.includes(tag)) &&
+          (!task.needContext || (r.model.context || 0) >= task.needContext));
+        const best = rankRecords(eligible, task, "speed")[0];
+        if (!best) return;
+        const tr = el("tr");
+        const job = el("td", "", task.label);
+        job.dataset.label = "Job";
+        const name = el("td", "", clean(best.name));
+        name.dataset.label = "Best measured";
+        const [val, unit] = task.metric(best);
+        const result = el("td", "", val + " " + unit);
+        result.dataset.label = "Key result";
+        const mem = el("td", "", memText(best));
+        mem.dataset.label = "Peak memory";
+        const cards = el("td", "", best.gpus === 2 ? "2 T4s" : "1 T4");
+        cards.dataset.label = "Cards";
+        const linkCell = el("td");
+        linkCell.dataset.label = "Evidence";
+        const link = el("a", "", task.short || "Section");
+        link.href = task.section;
+        linkCell.append(link);
+        tr.append(job, name, result, mem, cards, linkCell);
+        body.append(tr);
+      });
+      glance.append(head, body);
+    }
   }
 
   function failureTable(selector, rows) {
@@ -418,7 +503,7 @@
     if (!t || !rows) return;
     t.innerHTML = "";
     const head = el("thead"), hr = el("tr");
-    ["Model", "Engine", "Stage", "Cause", "Status", "Source"].forEach(h => hr.append(el("th", "", h)));
+    ["Model", "Engine", "Stage", "Cause", "Next step", "Status", "Source"].forEach(h => hr.append(el("th", "", h)));
     head.append(hr);
     const body = el("tbody");
     rows.forEach(r => {
@@ -426,9 +511,12 @@
       tr.append(el("td", "", r.model));
       tr.append(el("td", "", r.engine));
       tr.append(el("td", "", r.stage));
-      const cause = el("td", "", r.cause + " " + r.resolution);
-      cause.dataset.label = "Cause and resolution";
+      const cause = el("td", "", r.cause);
+      cause.dataset.label = "Cause";
       tr.append(cause);
+      const next = el("td", "", r.resolution);
+      next.dataset.label = "Next step";
+      tr.append(next);
       const st = el("td");
       const kind = r.status === "measured_failure" ? "bad" : r.status === "abandoned" ? "warn" : "note";
       const label = r.status === "measured_failure" ? "failed" : r.status;
@@ -456,13 +544,18 @@
     const inkPass = D.inkling.pass || { single: D.inkling.single, failed: [] };
     const topInk = inkPass.single[0];
     const topImage = D.imageModels.reduce((a, b) => a.bestThroughput > b.bestThroughput ? a : b);
-    const topVideo = D.videoModels.reduce((a, b) => a.perClip < b.perClip ? a : b);
 
+    const spark4 = D.index && D.index.records.find(r => r.id === "spark-4b");
+    const longCtx = D.index && D.index.records.find(r => r.id === "bonsai25-ptq-1gpu");
     const stats = [
       ["Fastest chat reply", num(topChat.decodeTokS) + "<span> tok/s</span>", topChat.model],
-      ["Fastest Inkling GGUF", num(topInk.tg, 1) + "<span> tok/s</span>", topInk.name],
+      ["Best small agent",
+        (spark4 ? spark4.measurements.agentPassed + "/" + spark4.measurements.agentTotal : "3/3") + "<span> tasks</span>",
+        "Spark 4B"],
+      ["Longest context, one card",
+        (longCtx ? Math.round(longCtx.model.context / 1024) + "K" : "100K") + "<span> tested</span>",
+        "Bonsai 2.5 PTQ1_0"],
       ["Fastest image model", num(topImage.bestThroughput) + "<span> img/h</span>", topImage.name],
-      ["Fastest warm clip", num(topVideo.perClip, 1) + "<span> s</span>", videoName(topVideo)],
     ];
     const hs = $("#hero-stats");
     hs.innerHTML = "";
@@ -510,8 +603,21 @@
 
     $("#chat-insight").textContent =
       "LFM2.5-8B-A1B is the fastest model for a single card at " + num(topChat.decodeTokS) +
-      " tok/s. It is about 9x faster than the 27B dense model and about 3x faster than Inkling. " +
+      " tok/s. It is about 9x faster than Qwen3.8-27B at 13 tok/s and about 3x faster than Inkling. " +
       "Qwen3-Coder-30B is quick, but only reaches that speed by using both T4s.";
+    const large = D.llm.find(m => /Qwen3-Coder/.test(m.model));
+    const chatPicks = [
+      ["Best all-round reply speed", topChat.model + " at " + num(topChat.decodeTokS) + " tok/s on one card."],
+      ["Best large model", large ? large.model + " at " + num(large.decodeTokS) + " tok/s, but it needs both T4s." : ""],
+      ["Best one-card 26B", topInk.name + " at " + num(topInk.tg, 1) + " tok/s with 32K context."],
+    ];
+    const cp = $("#chat-picks");
+    cp.innerHTML = "";
+    chatPicks.filter(x => x[1]).forEach(([k, v]) => {
+      const li = el("li");
+      li.append(el("strong", "", k + ": "), document.createTextNode(v));
+      cp.append(li);
+    });
 
     table("#chat-table",
       ["Model", "Reply tok/s", "Prompt tok/s", "VRAM (GB)", "GPUs"],
@@ -524,7 +630,7 @@
       y: m.tg,
       label: m.name,
       short: m.name.replace("ISTA GSQ-RCO ", "ISTA ").replace("Bonsai QAT v2 Mobile", "Bonsai QAT"),
-      valueLabel: `${num(m.tg, 1)} tok/s, ${m.sizeGiB} GB, ${m.agent} agent`
+      valueLabel: `${num(m.tg, 1)} tok/s, ${m.sizeGiB} GB file, ${m.agent} agent`
     }));
     const inkChart = scatterChart("#inkling-scatter", inkItems, {
       xDomain: [4, 16], yDomain: [28, 41],
@@ -550,11 +656,11 @@
     });
     $("#inkling-verdict").textContent =
       "The fastest file is " + topInk.name + " at " + num(topInk.tg, 1) +
-      " tok/s, with 32K context in " + Math.round(topInk.peakVramMiB / 1024) +
-      " GB of VRAM. Every working file passed both agent tasks. AP-IQ2_XXS is the one failure: its NVFP4 tensors have no weight scale, so the file does not load.";
+      " tok/s, with 32K context at " + gib(topInk.peakVramMiB) +
+      " GiB peak. Every working file passed both agent tasks. AP-IQ2_XXS is the one failure: its NVFP4 tensors have no weight scale, so the file does not load.";
 
     table("#inkling-table",
-      ["Quant", "File GB", "Reply tok/s", "Prompt 512", "Prompt 4K", "Long prompt", "VRAM (GB)", "Agent"],
+      ["Quant", "File GiB", "Reply tok/s", "Prompt 512", "Prompt 4K", "Long prompt", "VRAM (GiB)", "Agent"],
       inkPass.single.map(m => [m.name, num(m.sizeGiB, 1), num(m.tg, 1), num(m.pp),
         m.pp4096 === null ? "n/a" : num(m.pp4096),
         m.ppLong === null ? "n/a" : num(m.ppLong) + " @ " + Math.round(m.longCtx / 1024) + "K",
@@ -588,15 +694,15 @@
     }));
     table("#ternary-context-table",
       ["Model", "Cards", "Context", "VRAM", "Result"],
-      oldCtx.concat(b.context.map(r => [r.model, r.cards, r.context, r.vram, r.result]))
+      b.context.map(r => [r.model, r.cards, r.context, r.vram, r.result]).concat(oldCtx)
         .map(r => Array.isArray(r) ? r : [r.model, r.cards, r.context, r.vram, r.result]));
 
     table("#bonsai25-table",
-      ["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM", "Agent"],
+      ["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM (GiB)", "Agent"],
       b.files.map(f => [f.name, f.runtime,
         num(f.decode512, 2), num(f.decode4k, 2), num(f.decode16k, 2),
         num(f.decode32k, 2), num(f.decode64k, 2),
-        num(f.peak1gpuMiB / 1024, 1) + " GB", f.agent]));
+        gib(f.peak1gpuMiB), f.agent]));
 
     const mtp = b.mtp;
     barChart("#mtp-bars", [
@@ -607,17 +713,18 @@
 
     const extra = [];
     b.vision.forEach(v => extra.push(["Vision chat", "Bonsai 2.5 " + v.model,
-      "pass", num(v.wall, 1) + " s · " + num(v.decode, 1) + " tok/s"]));
+      "works", num(v.wall, 1) + " s · " + num(v.decode, 1) + " tok/s"]));
     b.swe.forEach(x => extra.push([x.task.replace(/_/g, " "), "Bonsai 2.5 " + x.model,
       x.pass ? "pass" : "fail", num(x.wall, 1) + " s · " + x.turns + " turns"]));
-    table("#bonsai25-extra", ["Test", "Model", "Result", "Time"], extra);
+    table("#bonsai25-extra", ["Test", "Model", "Outcome", "Time"], extra);
 
     table("#ternary-pack-table",
       ["Cards", "Packing", "Prompt tok/s", "Reply tok/s"],
       D.ternary.singleT4.map(r => ["One T4", r.packing, r.pp512, r.tg128])
         .concat(D.ternary.dualT4.map(r => ["Two T4s", r.packing, r.pp512, r.tg128])));
 
-    barChart("#image-bars", D.imageModels.map(m => ({
+    const images = D.imageModels.slice().sort((a, b) => b.bestThroughput - a.bestThroughput);
+    barChart("#image-bars", images.map(m => ({
       label: m.name,
       sub: `${m.steps} steps · ${m.bestMode.replace(/_/g, " ")}`,
       value: m.bestThroughput,
@@ -625,7 +732,8 @@
       color: "var(--accent)"
     })), { max: 400, unit: "img/h", label: "Images per hour by model" });
 
-    barChart("#video-bars", D.videoModels.map(m => ({
+    const videos = D.videoModels.slice().sort((a, b) => a.perClip - b.perClip);
+    barChart("#video-bars", videos.map(m => ({
       label: videoName(m),
       sub: `${m.frames} frames · ${m.steps} steps`,
       value: m.perClip,
@@ -638,34 +746,41 @@
     });
 
     table("#image-table",
-      ["Model", "Seconds / image", "Images / hour", "VRAM (GB)", "Quality score"],
-      D.imageModels.map(m => [m.name, num(m.coldMedian, 1), num(m.bestThroughput), (m.peakVramMiB / 1024).toFixed(1), m.qualityScore]));
+      ["Model", "Seconds / image", "Images / hour", "VRAM (GiB)", "Quality score"],
+      images.map(m => [m.name, num(m.coldMedian, 1), num(m.bestThroughput), (m.peakVramMiB / 1024).toFixed(1), m.qualityScore]));
 
     table("#video-table",
-      ["Configuration", "Frames", "Seconds / clip", "Total seconds", "VRAM (GB)", "Quality score"],
-      D.videoModels.map(m => [videoName(m), m.frames, num(m.perClip, 1), num(m.wall, 1), (m.peakVramMiB / 1024).toFixed(1), m.qualityScore]));
+      ["Configuration", "Frames", "Seconds / clip", "Total seconds", "VRAM (GiB)", "Quality score"],
+      videos.map(m => [videoName(m), m.frames, num(m.perClip, 1), num(m.wall, 1), (m.peakVramMiB / 1024).toFixed(1), m.qualityScore]));
 
-    barChart("#tune-bars", D.fineTuning.results.map(r => ({
+    const tune = D.fineTuning.results;
+    const isOOM = r => String(r.result).includes("OOM");
+    const done = tune.filter(r => !isOOM(r));
+    const lean = Math.min(...done.map(r => r.peakMiB));
+    const heavy = Math.max(...done.map(r => r.peakMiB));
+    $("#tune-note").textContent = "Unsloth completes at " + gib(lean) + " GiB peak. The stock transformers path peaks at " +
+      gib(heavy) + " GiB, and the version with the Unsloth import blocked runs out of memory.";
+    barChart("#tune-bars", tune.map(r => ({
       label: clean(r.arm).replace(/^soup /, ""),
-      sub: r.result === "OOM" ? "ran out of memory" : "completed",
+      sub: isOOM(r) ? "ran out of memory" : "completed",
       value: r.peakMiB / 1024,
-      display: r.result === "OOM" ? "OOM" : num(r.peakMiB / 1024, 1) + " GB",
-      color: r.result === "OOM" ? "var(--bad)" : "var(--good)"
-    })), { max: 16, unit: "GB", threshold: 15, label: "Fine-tuning memory use" });
+      display: isOOM(r) ? "OOM at " + gib(r.peakMiB) + " GiB" : gib(r.peakMiB) + " GiB",
+      color: isOOM(r) ? "var(--bad)" : "var(--good)"
+    })), { max: 16, unit: "GiB", threshold: 15, label: "Fine-tuning memory use" });
 
     barChart("#h3-bars", D.h3.weightsGiB.map(w => ({
       label: w.name,
       value: w.gib,
-      display: num(w.gib, 1) + " GB",
+      display: num(w.gib, 1) + " GiB",
       color: w.gib <= 15 ? "var(--good)" : "var(--ink-2)"
-    })), { max: 130, unit: "GB", threshold: 15, label: "MiniMax-H3 weights versus one T4" });
+    })), { max: 130, unit: "GiB", threshold: 15, label: "MiniMax-H3 weights versus one T4" });
 
     table("#tune-table",
-      ["Method", "Result", "Peak memory", "Loss"],
-      D.fineTuning.results.map(r => [clean(r.arm), r.result, num(r.peakMiB / 1024, 1) + " GB", r.loss === null ? "n/a" : r.loss]));
+      ["Method", "Result", "Peak memory (GiB)", "Training loss"],
+      D.fineTuning.results.map(r => [clean(r.arm), isOOM(r) ? "ran out of memory" : r.result, gib(r.peakMiB), r.loss === null ? "n/a" : r.loss]));
 
     table("#h3-table",
-      ["Precision", "Memory needed (GB)", "Fits one T4"],
+      ["Precision", "Memory needed (GiB)", "Fits one T4"],
       D.h3.weightsGiB.map(w => [w.name, w.gib, w.gib <= 15 ? "yes" : "no"]));
 
     engineTable("#engines-table", D.engines.inference);
@@ -674,7 +789,7 @@
     renderFinder();
     if (D.index) failureTable("#failure-table", D.index.failures);
 
-    const limits = $("#limits");
+    const limits = $("#caveats");
     limits.innerHTML = "";
     D.limitations.forEach(t => limits.append(el("li", "", clean(t))));
     $("#sources").innerHTML = "Source: personal research and benchmarking notes at <a href=\"https://blog.sdad.pro/\" target=\"_blank\" rel=\"noopener\">blog.sdad.pro</a>.";
@@ -689,4 +804,38 @@
       if (menu) menu.open = false;
     });
   });
+
+  const navGroups = [...document.querySelectorAll(".nav-group")];
+  navGroups.forEach(g => {
+    g.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { g.open = false; }));
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".nav-group")) navGroups.forEach(g => { g.open = false; });
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      navGroups.forEach(g => { g.open = false; });
+      document.querySelectorAll(".mobile-nav").forEach(m => { m.open = false; });
+    }
+  });
+
+  const spy = () => {
+    const links = [...document.querySelectorAll(".site-nav a[href^='#']")];
+    let current = null;
+    links.forEach(a => {
+      const target = document.getElementById(a.getAttribute("href").slice(1));
+      if (target && target.getBoundingClientRect().top <= 150) current = a;
+    });
+    links.forEach(a => {
+      if (a === current) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  };
+  let ticking = false;
+  addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { spy(); ticking = false; });
+  }, { passive: true });
+  spy();
 })();

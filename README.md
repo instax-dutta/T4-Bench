@@ -17,10 +17,10 @@ Most model comparisons assume large GPUs. T4-Bench asks a narrower question: wha
 | Chat / coding | LFM2.5-8B-A1B | 119 tokens/second |
 | Multimodal chat / vision | Inkling-2-Mini AD-IQ2_M | 26 tokens/second, 37 s per image chat |
 | Small agent | Spark 4B | 3/3 agent tasks passed |
-| Fine-tuning | Unsloth NF4 | 7.1 GB vs 14.9 GB stock |
+| Fine-tuning | Unsloth NF4 | 6.9 GiB vs 14.5 GiB stock |
 | Image generation | FLUX.2 klein 4B | 374 images/hour at 1024×1024 |
 | Short video | LTX-Video 2B distilled | 27.6 s per warm 49-frame clip |
-| Long context | Ternary 27B on 2 GPUs | 22.9 tokens/second |
+| Long context | Bonsai 2.5 27B (PTQ1_0) | 29.5 tok/s one card, 100K context; 262K on two cards |
 
 ## Hardware
 

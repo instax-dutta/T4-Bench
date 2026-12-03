@@ -79,6 +79,29 @@ else:
     if by_id["image-flux2-klein-4b"]["measurements"]["imagesPerHour"] != w["imageThroughput"]:
         errs.append("index image number disagrees with chart")
 
+# --- GEO assets and FAQ agree with the generated data ----------------------
+import re
+faq_html = (ROOT / "index.html").read_text(encoding="utf-8")
+m = re.search(r"<!-- faq:start -->(.*?)<!-- faq:end -->", faq_html, re.S)
+if not m:
+    errs.append("index.html has no FAQ markers")
+else:
+    faq = json.loads(re.search(r"<script type=\"application/ld\+json\">(.*?)</script>", m.group(1), re.S).group(1))
+    if len(faq["mainEntity"]) < 8:
+        errs.append("FAQ has fewer than 8 answers")
+    long_answer = next((q["acceptedAnswer"]["text"] for q in faq["mainEntity"]
+                        if "27B" in q["name"]), "")
+    if "24.3 GB" not in long_answer or "29.46" not in long_answer:
+        errs.append("FAQ long-context answer does not match Bonsai 2.5")
+    if "26.2 GB total" in long_answer:
+        errs.append("FAQ long-context answer still uses the old Bonsai 2 figure")
+llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+for needle in ("benchmark-index.json", "24.3 GB total", "6.9 GiB"):
+    if needle not in llms:
+        errs.append(f"llms.txt missing {needle!r}")
+if any(r["id"] == "ft-soup-backend-transformers-unsloth-blocked" for r in idx["records"]):
+    errs.append("OOM fine-tune row is still listed as a measured pass")
+
 if errs:
     raise SystemExit("DATA FAIL: " + "; ".join(errs))
 print(f"DATA OK: {best_img['name']} {best_img['bestThroughput']} img/h; "

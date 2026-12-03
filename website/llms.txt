@@ -1,6 +1,6 @@
 # T4-Bench
 
-> Measured throughput, memory and tool-use results for open models on a Kaggle 2x Tesla T4 notebook. Every figure comes from a saved run on the same machine.
+> Measured throughput, memory and tool-use results for open models on a Kaggle 2x Tesla T4 notebook. Every figure comes from a saved run on the same machine. Canonical index: https://t4b.sdad.pro/benchmark-index.json.
 
 ## Hardware
 
@@ -9,13 +9,17 @@
 ## Key facts
 
 - Fastest chat model: LiquidAI LFM2.5-8B-A1B at 119 tok/s decode and 800 tok/s prompt, 5.7 GB VRAM, 1x T4.
-- Fastest one-card 26B: drofn 8GB-32K at 38.39 tok/s, 32K context, 7.7 GB VRAM.
+- Fastest one-card 26B: drofn 8GB-32K at 38.39 tok/s, 32K context, 7.7 GiB VRAM.
 - Fastest 27B: Bonsai 2.5 PTQ1_0 at 29.46 tok/s, 5.58 GiB, 100K context on one T4; Q2_0 on stock llama.cpp is 15.76 tok/s. Both hold 262K across two cards.
 - Fastest image model: FLUX.2 klein 4B at 374 images/hour, 3.6 GB VRAM.
 - Fastest warm video clip: LTX-Video 2B, 4-step at 27.6 s per 49-frame clip, 10.8 GB VRAM.
 - Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
-- Leanest fine-tuning result: Unsloth NF4 at 7.1 GB peak versus 14.9 GB for stock transformers.
+- Leanest fine-tuning result: Unsloth NF4 at 6.9 GiB peak versus 14.5 GiB for stock transformers; the blocked-import variant runs out of memory at 14.5 GiB.
 - Workload finder: https://t4b.sdad.pro/#find ranks only measured configurations by task, card count, context and priority. It returns "no measured match" rather than an estimate.
+- Canonical index: https://t4b.sdad.pro/benchmark-index.json holds one record per configuration with its status, protocol, memory, evidence source and recommendation tier.
+- Every record is either measured_pass, measured_failure, abandoned, not_measured or planned. Unrun work is never presented as a result.
+- Warm means the model was already loaded; cold includes the load. Peak memory is device memory sampled during the run.
+- Quality scores below are CLIP-style proxies for one prompt set, not human preference, and are only comparable within the same table.
 - Measured failures on this box: vLLM Inkling needs SM80+, Ollama cannot load inkling2_loop, Inkling 4-bit files have no cross-GPU split, MiniMax-H3 with the 32B text encoder runs out of host RAM, LTX-13B hit the storage quota, and two LTX processes exhausted host RAM.
 
 ## Chat and coding models
@@ -48,7 +52,7 @@ This is one of the few models with enough data for its own section: three agent 
 | Throughput (thinking on, T4) | ~16 tok/s | ~12 tok/s |
 | Trivial-Q thinking length | 179 tokens (verbose) | 54 tokens (decisive) |
 
-## Ternary 27B: Bonsai 2.5 on one or two cards
+## Bonsai 2.5 27B: one or two cards
 
 This is the other model with enough comparison data for its own section: two new 2-bit files, one-card and two-card throughput, and a three-step context ladder.
 
@@ -57,15 +61,15 @@ This is the other model with enough comparison data for its own section: two new
 - Two cards: Q2_0 22.37 tok/s, PTQ1_0 34.46 tok/s.
 - One-card context: Q2_0 102,400 tokens at 13.7 GB; PTQ1_0 102,400 at 12.2 GB.
 - Two-card context: Q2_0 262,144 at 25.8 GB total; PTQ1_0 262,144 at 24.3 GB total.
-- Agent smoke test: both files passed 2/2 tasks. The old Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two.
+- Agent smoke test: both files passed 2/2 tasks. The legacy Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two; 2.5 is roughly twice as fast.
 - MTP: PTQ1_0 rises from 31.34 to 52.92 tok/s decode (1.69x), with 182 of 219 drafts accepted. Q2_0 MTP is 27.74 tok/s. Prompt speed falls from 103.42 to 57.70 on the short prompt.
 - Vision: PTQ1_0 + Q8 mmproj answers an image chat in 21.8 s; Q2_0 takes 63.6 s.
 - Long-horizon: both files pass a multi-file text-stats repair and an LRU-cache implementation. PTQ1_0 takes 42.9 + 21.4 s; Q2_0 takes 69.9 + 28.9 s.
 
 | Model | Runtime | 512 | 4K | 16K | 32K | 64K | Peak VRAM | Agent |
 |---|---|---|---|---|---|---|---|---|
-| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 4/2 |
-| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 4/2 |
+| Bonsai 2.5 Q2_0 | stock llama.cpp b12858 | 15.76 | 15.23 | 14.81 | 14.78 | 14.84 | 11.8 | 2/2 |
+| Bonsai 2.5 PTQ1_0 | PrismML llama.cpp b12232 | 29.46 | 29.24 | 28.27 | 28.18 | 28.16 | 10.3 | 2/2 |
 
 | Model | Cards | Context | VRAM | Result |
 |---|---|---|---|---|
@@ -97,14 +101,14 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 
 ## Images and video
 
-| Model | Seconds/image | Images/hour | VRAM GB | Quality |
+| Model | Seconds/image | Images/hour | VRAM GiB | Quality |
 |---|---|---|---|---|
 | FLUX.2 klein 4B | 23.7 | 374 | 3.6 | 39 |
 | Qwen-Image 2.1 Viggle 4-step | 64 | 150 | 5.7 | 38 |
 | Z-Image-Turbo | 47.6 | 147 | 4.5 | 38 |
 | SDXL 1.0 | 63.5 | 107 | 7.1 | 39 |
 
-| Video configuration | Frames | Seconds/clip | VRAM GB | Quality |
+| Video configuration | Frames | Seconds/clip | VRAM GiB | Quality |
 |---|---|---|---|---|
 | CogVideoX-2B | 49 | 1053 | 11.0 | 26 |
 | LTX-Video 2B | 121 | 131.4 | 10.8 | 23 |
@@ -122,10 +126,10 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 
 - Site: https://t4b.sdad.pro/
 - Workload finder: https://t4b.sdad.pro/#find
-- Failures and limits: https://t4b.sdad.pro/#avoid
+- Failures and limits: https://t4b.sdad.pro/#failures
 - Chat: https://t4b.sdad.pro/#chat
 - Spark: https://t4b.sdad.pro/#agents
-- Ternary 27B: https://t4b.sdad.pro/#ternary
+- Bonsai 2.5 27B: https://t4b.sdad.pro/#ternary
 - Inkling: https://t4b.sdad.pro/#inkling
 - All tables: https://t4b.sdad.pro/benchmarks.html
 - Full text: https://t4b.sdad.pro/llms-full.txt

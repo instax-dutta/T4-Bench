@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T4-Bench: What runs on two Tesla T4s</title>
-<meta name="description" content="A measured workload finder and benchmark log for a free Kaggle notebook with two Tesla T4 GPUs: which model to run, what it costs in memory, and which setups fail. Covers chat, agents, long context, images, video and fine-tuning. No videos, web fonts or tracking.">
+<title>T4-Bench: what runs on two free Kaggle T4s</title>
+<meta name="description" content="A measured guide to running open models on a free Kaggle notebook with two Tesla T4 GPUs. Pick a job, see the fastest setup that fits 15 GB per card, and avoid the runs that fail. Covers chat, coding, agents, long context, images, video and fine-tuning.">
 <link rel="canonical" href="https://t4b.sdad.pro/">
+<link rel="alternate" type="text/plain" href="llms.txt" title="T4-Bench summary for AI assistants">
+<link rel="alternate" type="application/json" href="benchmark-index.json" title="T4-Bench canonical measured index">
 <meta property="og:type" content="website">
-<meta property="og:title" content="T4-Bench: What runs on two Tesla T4s">
-<meta property="og:description" content="Find what to run on two Tesla T4s: measured chat, agent, long-context, image, video and fine-tuning results, plus the failures to avoid.">
+<meta property="og:title" content="T4-Bench: what runs on two free Kaggle T4s">
+<meta property="og:description" content="Pick a job. See the fastest measured setup that fits a free Kaggle 2x Tesla T4, the memory it needs, and the setups that fail.">
 <meta property="og:url" content="https://t4b.sdad.pro/">
 <meta property="og:image" content="https://t4b.sdad.pro/assets/og-card.jpg">
 <meta property="og:logo" content="https://t4b.sdad.pro/assets/og-logo.webp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="T4-Bench: What runs on two Tesla T4s">
-<meta name="twitter:description" content="Measured benchmarks on a free Kaggle 2x T4 notebook.">
+<meta name="twitter:title" content="T4-Bench: what runs on two free Kaggle T4s">
+<meta name="twitter:description" content="Measured chat, agent, long-context, image, video and fine-tuning results for a free Kaggle 2x T4 notebook.">
 <meta name="theme-color" content="#F3F4EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1310" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23101511'/%3E%3Crect x='5' y='18' width='5' height='9' fill='%23D94B2B'/%3E%3Crect x='13' y='12' width='5' height='15' fill='%230E7C6B'/%3E%3Crect x='21' y='7' width='5' height='20' fill='%23F3F4EE'/%3E%3C/svg%3E">
@@ -23,19 +25,29 @@
   "@context": "https://schema.org",
   "@type": "Dataset",
   "name": "T4-Bench: Kaggle 2x Tesla T4 benchmark results",
-  "description": "Measured image, video, language, agent and fine-tuning benchmarks on two Kaggle Tesla T4 GPUs.",
+  "description": "Measured language, agent, long-context, image, video and fine-tuning benchmarks on two free Kaggle Tesla T4 GPUs. Each record names its evidence state, protocol, source report and memory use.",
   "url": "https://t4b.sdad.pro/",
   "creator": {"@type": "Organization", "name": "T4-Bench", "url": "https://t4b.sdad.pro/"},
   "datePublished": "2026-12-03",
+  "dateModified": "2026-12-03",
+  "isAccessibleForFree": true,
+  "measurementTechnique": "Direct runs on one shared Kaggle notebook: timing after load for warm rows, wall time including load for cold rows, and peak device memory sampled during the run.",
   "variableMeasured": [
-    "images per hour",
-    "seconds per clip",
     "tokens per second",
     "seconds per image chat",
+    "images per hour",
+    "seconds per video clip",
     "peak graphics memory",
-    "quality score"
+    "agent tasks passed",
+    "training loss"
+  ],
+  "distribution": [
+    {"@type": "DataDownload", "name": "Canonical measured index", "encodingFormat": "application/json", "contentUrl": "https://t4b.sdad.pro/benchmark-index.json"},
+    {"@type": "DataDownload", "name": "All tables", "encodingFormat": "text/html", "contentUrl": "https://t4b.sdad.pro/benchmarks.html"},
+    {"@type": "DataDownload", "name": "Full plain-text record", "encodingFormat": "text/plain", "contentUrl": "https://t4b.sdad.pro/llms-full.txt"}
   ]
 }</script>
+<!-- faq:start -->
 <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -43,50 +55,86 @@
     {
       "@type": "Question",
       "name": "What is T4-Bench?",
-      "acceptedAnswer": {"@type": "Answer", "text": "T4-Bench is a collection of measured benchmarks of image, video, language, agent and fine-tuning workloads on a Kaggle notebook with two Tesla T4 GPUs."}
-    },
-    {
-      "@type": "Question",
-      "name": "Which image model is fastest on two T4s?",
-      "acceptedAnswer": {"@type": "Answer", "text": "FLUX.2 klein 4B, at 374 images per hour at 1024x1024 with batch 4 on each GPU."}
-    },
-    {
-      "@type": "Question",
-      "name": "Which video model is fastest on two T4s?",
-      "acceptedAnswer": {"@type": "Answer", "text": "LTX-Video 2B distilled, at 27.6 seconds per warm 49-frame clip with 4 inference steps."}
-    },
-    {
-      "@type": "Question",
-      "name": "Can Inkling-2-Mini run on Kaggle T4s?",
-      "acceptedAnswer": {"@type": "Answer", "text": "Yes. With stock llama.cpp b12858 on one T4, nine Inkling-2-Mini GGUFs from 5.70 to 10.64 GiB run at 31.9 to 38.4 tokens per second; the 6.8-8.0 GiB files hold 32K context, and all nine passed a two-task coding-agent loop. vLLM needs SM80+ nightly, so T4 cannot use it; 4-bit quants have no cross-GPU split."}
-    },
-    {
-      "@type": "Question",
-      "name": "Which inference engines work on Kaggle T4s?",
-      "acceptedAnswer": {"@type": "Answer", "text": "llama.cpp for GGUF text models, stable-diffusion.cpp for GGUF image models, diffusers for video pipelines, and Ollama for models it knows. vLLM, SGLang and raw transformers were measured failures on this box."}
-    },
-    {
-      "@type": "Question",
-      "name": "Which small model is best for agent tasks on T4s?",
-      "acceptedAnswer": {"@type": "Answer", "text": "Spark 4B passes 3 of 3 agent tasks, but uses about 10-12 GB under load and can run out of memory in long sessions. Spark 1.7B passes 2 of 3, is stable around 4.8 GB, and runs at about 16 tokens per second versus about 12 for the 4B."}
-    },
-    {
-      "@type": "Question",
-      "name": "Can a 27B model run 262K context on two T4s?",
-      "acceptedAnswer": {"@type": "Answer", "text": "Yes, Ternary 27B loads and serves the full 262,144-token context on two T4s using about 26.2 GB total. At 4K it needs about 7.2 GB on one card; at 64K it needs about 12.4 GB split across both. Reply speed is 15.1 tokens per second on one T4 and 22.9 on two."}
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "T4-Bench is a measured record of what runs on a free Kaggle notebook with two Tesla T4 GPUs: 15 GB of graphics memory per card, 31 GB of RAM and no BF16 hardware. Every figure comes from a saved run on that machine, and each record names its protocol, memory use and source report."
+      }
     },
     {
       "@type": "Question",
       "name": "What should I run on Kaggle's two T4 GPUs?",
-      "acceptedAnswer": {"@type": "Answer", "text": "Use the workload finder at https://t4b.sdad.pro/#find. For chat, LFM2.5-8B-A1B reached 119 tok/s. For agent tasks, Spark 4B passed 3 of 3. For long context, Bonsai 2.5 PTQ1_0 holds 100K on one T4 and 262K on two. For images, FLUX.2 klein 4B reached 374 images/hour. For video, LTX-Video 2B produced a warm 49-frame clip in 27.6 seconds."}
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Start with the workload finder at https://t4b.sdad.pro/#find. For chat, LiquidAI LFM2.5-8B-A1B reached 119 tok/s on one card. For agent work, Spark 4B passed 3 of 3 tasks. For long context, Bonsai 2.5 PTQ1_0 holds 102,400 tokens on one card and 262,144 on two. For images, FLUX.2 klein 4B reached 374 images per hour. For video, LTX-Video 2B produced a warm 49-frame clip in 27.6 seconds."
+      }
     },
     {
       "@type": "Question",
-      "name": "Where can I see all the numbers?",
-      "acceptedAnswer": {"@type": "Answer", "text": "The complete tables are at https://t4b.sdad.pro/benchmarks.html and https://t4b.sdad.pro/llms-full.txt."}
+      "name": "Which model is fastest for chat on one T4?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "LiquidAI LFM2.5-8B-A1B at 119 tok/s reply speed and 800 tok/s prompt speed, using 5.7 GB of graphics memory on 1x T4."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which small model is best for agent tasks on a T4?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Spark 4B passes 3 of 3 agent tasks and uses about 10-12 GB under load, so it can run out of memory in long sessions. Spark 1.7B passes 2 of 3, is stable around 4.8 GB, and is faster: about 16 tok/s versus about 12 tok/s for the 4B. The 1.7B fails the from-scratch LRU task."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can Inkling-2-Mini run on one Kaggle T4?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. With stock llama.cpp b12858, nine Inkling-2-Mini GGUFs from 5.70 to 10.64 GiB run at 31.9 to 38.4 tok/s. The fastest is drofn 8GB-32K at 38.39 tok/s. The 6.8-8.0 GiB files hold 32K context, and all nine passed both multi-file coding-agent tasks. vLLM needs SM80+ nightly, so a T4 cannot use it; 4-bit quants have no cross-GPU split."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can a 27B model reach long context on two T4s?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Bonsai 2.5 PTQ1_0 runs at 29.46 tok/s on one card and 34.46 on two, holding 102,400 tokens at 12.2 GB total on one card and the full 262,144 at 24.3 GB across two. The stock-llama.cpp Q2_0 file runs at 15.76 tok/s on one card and 22.37 on two, using 13.7 GB for 100K and 25.8 GB for 262K. Both pass 2 of 2 coding tasks."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which image and video models are fastest on two T4s?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "FLUX.2 klein 4B at 374 images per hour at 1024x1024 with batch 4 on each GPU. LTX-Video 2B at 27.6 seconds per warm 49-frame clip with 4 inference steps. Image throughput is batched across both cards; a single cold image takes longer."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How much memory does fine-tuning an 8B model need on a T4?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Unsloth NF4 peaks at 6.9 GiB, and Soup with the Unsloth backend matches it within measurement noise. The stock transformers path peaks at 14.5 GiB, and the variant with the Unsloth import blocked runs out of memory at 14.5 GiB. Every completed run fits one 15 GiB card; two-card fine-tuning was not measured."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which inference engines work on Kaggle T4s?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "llama.cpp for GGUF text models, stable-diffusion.cpp for GGUF image models, diffusers for video pipelines, and Ollama for models it knows. vLLM, SGLang and raw transformers were measured failures on this box. Use the llama.cpp CUDA 12.8 prebuilt on a CUDA 13 driver; the 13.5 build has no sm_75 code."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where can I see all the measurements?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The canonical index is https://t4b.sdad.pro/benchmark-index.json. The full tables are at https://t4b.sdad.pro/benchmarks.html and https://t4b.sdad.pro/llms-full.txt, and the source reports are at https://github.com/instax-dutta/T4-Bench."
+      }
     }
   ]
 }</script>
+<!-- faq:end -->
 </head>
 <body>
 <a class="skip" href="#main">Skip to results</a>
@@ -94,32 +142,46 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="#top" aria-label="T4-Bench home">T4<span>/</span>BENCH</a>
-    <nav class="site-nav" aria-label="Benchmark sections">
+    <nav class="site-nav" aria-label="Primary">
       <a href="#find">Find</a>
-      <a href="#chat">Chat</a>
-      <a href="#inkling">Inkling</a>
-      <a href="#agents">Agents</a>
-      <a href="#ternary">Long context</a>
+      <details class="nav-group">
+        <summary>Language</summary>
+        <div class="nav-menu">
+          <a href="#chat">Chat and coding</a>
+          <a href="#inkling">Inkling on one card</a>
+          <a href="#agents">Agents</a>
+          <a href="#ternary">Long context</a>
+        </div>
+      </details>
       <a href="#media">Media</a>
-      <a href="#memory">Memory</a>
-      <a href="#engines">Engines</a>
-      <a href="#avoid">Avoid</a>
+      <details class="nav-group">
+        <summary>Reliability</summary>
+        <div class="nav-menu">
+          <a href="#limits">Engines that ran</a>
+          <a href="#failures">Failures and dead ends</a>
+        </div>
+      </details>
       <a href="#method">Method</a>
     </nav>
     <details class="mobile-nav">
-      <summary>Sections</summary>
+      <summary>Menu</summary>
       <div class="mobile-menu">
-        <a href="#find">Find</a>
-        <a href="#chat">Chat</a>
-        <a href="#inkling">Inkling</a>
+        <a href="#find">Find your workload</a>
+        <p class="menu-label">Language</p>
+        <a href="#chat">Chat and coding</a>
+        <a href="#inkling">Inkling on one card</a>
         <a href="#agents">Agents</a>
         <a href="#ternary">Long context</a>
-        <a href="#media">Media</a>
-        <a href="#memory">Memory</a>
-        <a href="#engines">Engines</a>
-        <a href="#avoid">Avoid</a>
-        <a href="#method">Method</a>
-        <a href="benchmarks.html">All data</a>
+        <p class="menu-label">Other jobs</p>
+        <a href="#media">Images and video</a>
+        <a href="#memory">Fine-tuning and memory</a>
+        <p class="menu-label">Reliability</p>
+        <a href="#limits">Engines</a>
+        <a href="#failures">Failures</a>
+        <p class="menu-label">Reference</p>
+        <a href="#method">Method and data</a>
+        <a href="benchmarks.html">All tables</a>
+        <a href="llms.txt">Summary for AI assistants</a>
       </div>
     </details>
     <a class="all-data" href="benchmarks.html">All data</a>
@@ -129,33 +191,34 @@
 <main id="main">
   <section class="hero wrap" id="top">
     <div class="hero-copy">
-      <p class="kicker">Measured on a free Kaggle notebook <span>2x Tesla T4</span></p>
-      <h1>What runs on two T4s, <span class="accent">without the guesswork.</span></h1>
-      <p class="lede">Real speed, memory and tool-use results for open models on the same 31 GB box. The short version: small models win, one card is usually enough, and 32K context is possible if you pick the right file.</p>
+      <p class="kicker">Free Kaggle notebook <span>2x Tesla T4, 15 GB each</span></p>
+      <h1>Run the right model on your free T4s.</h1>
+      <p class="lede">Pick the job you want to do. Every answer below is a real run on the same 2x T4 notebook, with its speed, memory and source, so you spend GPU quota on a setup that works instead of one that cannot fit.</p>
       <div class="hero-actions">
         <a class="button" href="#find">Find your workload</a>
-        <a class="quiet-link" href="#chat">Explore the results</a>
+        <a class="quiet-link" href="benchmarks.html">All measured data</a>
       </div>
+      <p class="hero-start">New to the T4? <a href="#method">Read the three rules</a>, or go straight to <a href="#find">the finder</a>.</p>
       <dl class="hero-stats" id="hero-stats"></dl>
     </div>
-    <div class="hero-visual">
+    <aside class="hero-visual" aria-label="Model speed against memory">
       <div class="visual-head"><span>Model map</span><span>one T4, warm</span></div>
       <div id="hero-scatter" class="scatter"></div>
-      <p class="chart-note">Each dot is one model. Up and left is better: faster replies with less graphics memory. Grey dots need both cards.</p>
-    </div>
+      <p class="chart-note">Each dot is one measured model. Up and left is better: faster replies with less graphics memory. Grey dots need both cards.</p>
+    </aside>
   </section>
 
   <section class="section wrap" id="find">
     <div class="section-head">
       <span class="section-num">01</span>
       <div>
-        <h2>Find what to run</h2>
-        <p>Pick a job, a card budget and a priority. Every answer is one measured configuration from this repository, with its source link. If nothing measured fits, the finder says so instead of guessing.</p>
+        <h2>What do you want to do?</h2>
+        <p>Choose a job, a card budget and what matters most. The answer is one measured configuration from this repository, with its setup and source link. If nothing measured fits, the finder says so instead of guessing.</p>
       </div>
     </div>
     <div class="finder">
       <div class="finder-controls" role="group" aria-label="Workload filters">
-        <label>Task
+        <label>Job
           <select id="find-task"></select>
         </label>
         <label>Cards
@@ -180,10 +243,29 @@
             <option value="quality">Task quality</option>
           </select>
         </label>
+        <p class="finder-note" id="find-task-note"></p>
       </div>
       <div id="find-result" class="find-result" aria-live="polite"></div>
     </div>
     <p class="chart-note" id="find-note"></p>
+
+    <h3 class="subhead">Every job at a glance</h3>
+    <p class="subhead-note">The same ranking as above, one row per job, using the fastest measured configuration that passed. Memory is peak graphics memory. Follow the section link for the full evidence.</p>
+    <div class="table-wrap"><table id="find-glance" class="glance-table"></table></div>
+
+    <details class="data-table faq-details">
+      <summary>Quick answers</summary>
+      <!-- faq-visible:start --><div class="faq-list"><div class="faq-item"><h3>What is T4-Bench?</h3><p>T4-Bench is a measured record of what runs on a free Kaggle notebook with two Tesla T4 GPUs: 15 GB of graphics memory per card, 31 GB of RAM and no BF16 hardware. Every figure comes from a saved run on that machine, and each record names its protocol, memory use and source report.</p></div>
+<div class="faq-item"><h3>What should I run on Kaggle's two T4 GPUs?</h3><p>Start with the workload finder at <a href="https://t4b.sdad.pro/#find">https://t4b.sdad.pro/#find</a>. For chat, LiquidAI LFM2.5-8B-A1B reached 119 tok/s on one card. For agent work, Spark 4B passed 3 of 3 tasks. For long context, Bonsai 2.5 PTQ1_0 holds 102,400 tokens on one card and 262,144 on two. For images, FLUX.2 klein 4B reached 374 images per hour. For video, LTX-Video 2B produced a warm 49-frame clip in 27.6 seconds.</p></div>
+<div class="faq-item"><h3>Which model is fastest for chat on one T4?</h3><p>LiquidAI LFM2.5-8B-A1B at 119 tok/s reply speed and 800 tok/s prompt speed, using 5.7 GB of graphics memory on 1x T4.</p></div>
+<div class="faq-item"><h3>Which small model is best for agent tasks on a T4?</h3><p>Spark 4B passes 3 of 3 agent tasks and uses about 10-12 GB under load, so it can run out of memory in long sessions. Spark 1.7B passes 2 of 3, is stable around 4.8 GB, and is faster: about 16 tok/s versus about 12 tok/s for the 4B. The 1.7B fails the from-scratch LRU task.</p></div>
+<div class="faq-item"><h3>Can Inkling-2-Mini run on one Kaggle T4?</h3><p>Yes. With stock llama.cpp b12858, nine Inkling-2-Mini GGUFs from 5.70 to 10.64 GiB run at 31.9 to 38.4 tok/s. The fastest is drofn 8GB-32K at 38.39 tok/s. The 6.8-8.0 GiB files hold 32K context, and all nine passed both multi-file coding-agent tasks. vLLM needs SM80+ nightly, so a T4 cannot use it; 4-bit quants have no cross-GPU split.</p></div>
+<div class="faq-item"><h3>Can a 27B model reach long context on two T4s?</h3><p>Yes. Bonsai 2.5 PTQ1_0 runs at 29.46 tok/s on one card and 34.46 on two, holding 102,400 tokens at 12.2 GB total on one card and the full 262,144 at 24.3 GB across two. The stock-llama.cpp Q2_0 file runs at 15.76 tok/s on one card and 22.37 on two, using 13.7 GB for 100K and 25.8 GB for 262K. Both pass 2 of 2 coding tasks.</p></div>
+<div class="faq-item"><h3>Which image and video models are fastest on two T4s?</h3><p>FLUX.2 klein 4B at 374 images per hour at 1024x1024 with batch 4 on each GPU. LTX-Video 2B at 27.6 seconds per warm 49-frame clip with 4 inference steps. Image throughput is batched across both cards; a single cold image takes longer.</p></div>
+<div class="faq-item"><h3>How much memory does fine-tuning an 8B model need on a T4?</h3><p>Unsloth NF4 peaks at 6.9 GiB, and Soup with the Unsloth backend matches it within measurement noise. The stock transformers path peaks at 14.5 GiB, and the variant with the Unsloth import blocked runs out of memory at 14.5 GiB. Every completed run fits one 15 GiB card; two-card fine-tuning was not measured.</p></div>
+<div class="faq-item"><h3>Which inference engines work on Kaggle T4s?</h3><p>llama.cpp for GGUF text models, stable-diffusion.cpp for GGUF image models, diffusers for video pipelines, and Ollama for models it knows. vLLM, SGLang and raw transformers were measured failures on this box. Use the llama.cpp CUDA 12.8 prebuilt on a CUDA 13 driver; the 13.5 build has no sm_75 code.</p></div>
+<div class="faq-item"><h3>Where can I see all the measurements?</h3><p>The canonical index is <a href="https://t4b.sdad.pro/benchmark-index.json">https://t4b.sdad.pro/benchmark-index.json</a>. The full tables are at <a href="https://t4b.sdad.pro/benchmarks.html">https://t4b.sdad.pro/benchmarks.html</a> and <a href="https://t4b.sdad.pro/llms-full.txt">https://t4b.sdad.pro/llms-full.txt</a>, and the source reports are at <a href="https://github.com/instax-dutta/T4-Bench">https://github.com/instax-dutta/T4-Bench</a>.</p></div></div><!-- faq-visible:end -->
+    </details>
   </section>
 
   <section class="section wrap" id="chat">
@@ -191,7 +273,7 @@
       <span class="section-num">02</span>
       <div>
         <h2>Chat and coding models</h2>
-        <p>Speed after the model is loaded. <strong>Reply speed</strong> is newly written tokens per second; <strong>prompt speed</strong> is how fast the model reads your input.</p>
+        <p>Speed after the model is loaded. <strong>Reply speed</strong> is newly written tokens per second; <strong>prompt speed</strong> is how fast the model reads your input. For a coding agent, prompt speed is what makes it feel responsive between turns.</p>
       </div>
     </div>
     <div class="chart-card chart-card--wide">
@@ -201,17 +283,13 @@
     <div class="split">
       <div class="chart-card">
         <div class="chart-head"><h3>Prompt speed</h3><span>tokens per second, log scale</span></div>
-        <p class="chart-intro">Reading a long prompt is a different job from writing the answer. A high prompt number makes a coding agent feel responsive between turns.</p>
+        <p class="chart-intro">Reading a long prompt is a different job from writing the answer.</p>
         <div id="prompt-bars" class="bar-chart"></div>
       </div>
       <aside class="insight">
         <p class="insight-kicker">What this means</p>
         <p id="chat-insight"></p>
-        <ul class="plain-list">
-          <li><strong>Best all-round reply speed:</strong> LFM2.5-8B-A1B at 119 tok/s on one card.</li>
-          <li><strong>Best large model:</strong> Qwen3-Coder-30B-A3B at 71 tok/s, but it needs both T4s.</li>
-          <li><strong>Best one-card multimodal:</strong> Inkling-2-Mini, with 32K context on the 6.8-8.0 GB files.</li>
-        </ul>
+        <ul class="plain-list" id="chat-picks"></ul>
       </aside>
     </div>
     <details class="data-table">
@@ -234,7 +312,7 @@
         <div id="inkling-scatter" class="scatter"></div>
         <div id="inkling-legend" class="scatter-legend" aria-label="Inkling GGUF legend"></div>
       </div>
-      <p class="chart-note">All nine working files sit well inside the 15 GB line. The bigger files are not automatically better: context and quantisation matter more than a few tenths of a token per second.</p>
+      <p class="chart-note">All nine working files fit inside the 15 GB line. The fastest is not the largest: the 6.8 GB file leads, and the whole spread is under 7 tok/s.</p>
     </div>
     <div class="pick-strip" id="inkling-picks"></div>
     <p class="verdict" id="inkling-verdict"></p>
@@ -262,8 +340,8 @@
         <p class="insight-kicker">The trade</p>
         <p>Spark 4B finishes <strong>3/3</strong>; Spark 1.7B finishes <strong>2/3</strong>. The cost is about 2x the idle VRAM and a real OOM risk in long sessions.</p>
         <ul class="plain-list">
-          <li><strong>Spark 1.7B:</strong> about 4.8 GB and 4,476 tok/s prompt, but only ~16 tok/s thinking-on; it never wrote a working file for task 3.</li>
-          <li><strong>Spark 4B:</strong> about 10-12 GB under load and ~12 tok/s; it passes task 3 and checks the result.</li>
+          <li><strong>Spark 1.7B:</strong> stable around 4.8 GB. It never wrote a working file for the third task.</li>
+          <li><strong>Spark 4B:</strong> about 10-12 GB under load. It passes the third task and checks the result.</li>
           <li><strong>Spark 4B caveat:</strong> on task 2 it never ran the test suite itself. The final state was correct, but the verification gap is real.</li>
         </ul>
       </aside>
@@ -278,27 +356,27 @@
     <div class="section-head">
       <span class="section-num">05</span>
       <div>
-        <h2>Ternary 27B: Bonsai 2.5 on one or two cards</h2>
-        <p>The new Bonsai 2.5 is 5.58-7.15 GB. The Q2_0 file runs on stock llama.cpp; the PTQ1_0 file needs the PrismML fork and is about twice as fast. Both pass the short and long coding tasks, hold 100K on one card and 262K across two.</p>
+        <h2>Long context: Bonsai 2.5 on one or two cards</h2>
+        <p>The Q2_0 file runs on stock llama.cpp; PTQ1_0 needs the PrismML fork and is about twice as fast. Both pass the short and long coding tasks, hold 100K on one card and the full 262K across two. The old Bonsai 2 is kept only as the baseline.</p>
       </div>
     </div>
     <div class="split">
       <div class="chart-card">
         <div class="chart-head"><h3>Reply speed</h3><span>tokens per second, higher is better</span></div>
         <div id="ternary-bars" class="bar-chart"></div>
-        <p class="chart-note">PTQ1_0 is the faster file: 29.5 tok/s on one card and 34.5 on two. Q2_0 stays on stock llama.cpp at 15.8 on one card. The old Bonsai 2 is the 15.1 baseline.</p>
+        <p class="chart-note">PTQ1_0 is the faster file on one card and on two. Q2_0 stays on stock llama.cpp. The old Bonsai 2 is the grey baseline.</p>
       </div>
       <div class="chart-card">
         <div class="chart-head"><h3>Context memory</h3><span>weights plus KV cache</span></div>
         <div class="table-wrap fit"><table id="ternary-context-table"></table></div>
-        <p class="chart-note">The new files reach 100K on one card. Full 262K still needs both cards: 25.8 GB for Q2_0 and 24.3 GB for PTQ1_0.</p>
+        <p class="chart-note">Bonsai 2.5 reaches 100K on one card; full 262K needs both. The old Bonsai 2 rows at the bottom are the baseline: it needed a split already at 64K and 26.2 GB at 262K.</p>
       </div>
     </div>
     <div class="split">
       <div class="chart-card">
         <div class="chart-head"><h3>MTP draft</h3><span>decode tok/s, 16K context</span></div>
         <div id="mtp-bars" class="bar-chart"></div>
-        <p class="chart-note">MTP lifts PTQ1_0 from 31.3 to 52.9 tok/s. It is a decode win, not a prefill win: prompt speed drops from 103 to 58 tok/s on a short prompt.</p>
+        <p class="chart-note">MTP is a decode win, not a prefill win: prompt speed falls when the draft model runs.</p>
       </div>
       <div class="chart-card">
         <div class="chart-head"><h3>Vision and long-horizon</h3><span>one T4, same harness</span></div>
@@ -311,7 +389,7 @@
       <div class="table-wrap fit"><table id="bonsai25-table"></table></div>
     </details>
     <details class="data-table">
-      <summary>Old Ternary packing table</summary>
+      <summary>Old Bonsai 2 packing table</summary>
       <div class="table-wrap fit"><table id="ternary-pack-table"></table></div>
     </details>
   </section>
@@ -321,14 +399,14 @@
       <span class="section-num">06</span>
       <div>
         <h2>Images and video</h2>
-        <p>Two different jobs. Images are measured as finished pictures per hour; video is measured as seconds per clip, so lower is better.</p>
+        <p>Two different jobs. Images are measured as finished pictures per hour; video is measured as seconds per clip, so lower is better. Do not compare the two numbers.</p>
       </div>
     </div>
     <div class="split">
       <div class="chart-card">
         <div class="chart-head"><h3>Images per hour</h3><span>1024x1024, both cards busy</span></div>
         <div id="image-bars" class="bar-chart"></div>
-        <p class="chart-note">FLUX.2 klein is more than twice as fast as the next model and uses the least memory.</p>
+        <p class="chart-note">A single cold image takes longer than the batched rate; the table lists both.</p>
       </div>
       <div class="chart-card">
         <div class="chart-head"><h3>Video seconds per clip</h3><span>lower is better, log scale</span></div>
@@ -347,7 +425,7 @@
     <div class="section-head">
       <span class="section-num">07</span>
       <div>
-        <h2>The memory limit</h2>
+        <h2>Fine-tuning and the memory wall</h2>
         <p>Every result here is bounded by 15 GB per card. Fine-tuning an 8B model and running a 126 GB image model are two different ways to hit that wall.</p>
       </div>
     </div>
@@ -355,10 +433,10 @@
       <div class="chart-card">
         <div class="chart-head"><h3>Fine-tuning memory</h3><span>8B model, lower is better</span></div>
         <div id="tune-bars" class="bar-chart"></div>
-        <p class="chart-note">Unsloth fits in 7.1 GB. The stock transformers path needs 14.9 GB and runs out of memory with the import blocked.</p>
+        <p class="chart-note" id="tune-note"></p>
       </div>
       <div class="chart-card">
-        <div class="chart-head"><h3>MiniMax-H3 weights</h3><span>GB, one card is 15 GB</span></div>
+        <div class="chart-head"><h3>MiniMax-H3 weights</h3><span>GiB, one card is 15 GiB</span></div>
         <div id="h3-bars" class="bar-chart"></div>
         <p class="chart-note">The dashed line is one T4. Only 4-bit or smaller precision gets close; native BF16 is far outside the box.</p>
       </div>
@@ -370,14 +448,16 @@
     </details>
   </section>
 
-  <section class="section wrap" id="engines">
+  <section class="section wrap" id="limits">
     <div class="section-head">
       <span class="section-num">08</span>
       <div>
-        <h2>The engines</h2>
-        <p>What actually ran on this box, and what failed before it could run. This is a compatibility list, not a general ranking.</p>
+        <h2>Engines and failures</h2>
+        <p>What actually ran on this box, and what broke before it could run. This is a compatibility record, not a general ranking. A failure is a result about this machine and runtime, not a verdict on the model.</p>
       </div>
     </div>
+
+    <h3 class="subhead" id="engines">Engines that ran</h3>
     <div class="table-wrap"><table id="engines-table" class="status-table"></table></div>
     <details class="data-table">
       <summary>Fine-tuning engines</summary>
@@ -385,23 +465,15 @@
     </details>
     <p class="verdict" id="engines-verdict"></p>
     <p class="chart-note">Pick a llama.cpp build that matches your driver: the CUDA 12.8 prebuilt works on a CUDA 13.0 driver; the 13.5 build does not. Build stable-diffusion.cpp with the architecture pinned to sm_75.</p>
-  </section>
 
-  <section class="section wrap" id="avoid">
-    <div class="section-head">
-      <span class="section-num">09</span>
-      <div>
-        <h2>What to avoid</h2>
-        <p>Measured failures, abandoned runs and hard compatibility walls. Each row names the stage that broke and whether retrying the same setup is worth the GPU time.</p>
-      </div>
-    </div>
+    <h3 class="subhead" id="failures">Failures and dead ends</h3>
+    <p class="subhead-note">Each row names the stage that broke and whether retrying the same setup is worth the GPU time. Abandoned and planned runs are labelled as such and are never presented as benchmarks.</p>
     <div class="table-wrap"><table id="failure-table" class="status-table failure-table"></table></div>
-    <p class="chart-note">A failure here is a result about this box and this runtime, not a verdict on the model. Abandoned and planned runs are labelled as such and are never presented as benchmarks.</p>
   </section>
 
   <section class="section wrap" id="method">
     <div class="section-head">
-      <span class="section-num">10</span>
+      <span class="section-num">09</span>
       <div>
         <h2>How to read this</h2>
         <p>Every number comes from a saved run on the same machine. The charts are summaries; the tables are the record.</p>
@@ -410,23 +482,39 @@
     <div class="method-grid">
       <div>
         <p class="method-lede">The machine is a free Kaggle notebook: two Tesla T4 cards, 31 GB of RAM and four CPU cores. A T4 has 15 GB of graphics memory and no BF16, FP8 or FP4 hardware. That is why the interesting result is usually not the biggest model.</p>
-        <p class="method-lede">A token is roughly a word piece. Reply speed is what you feel while the model writes. Prompt speed is what you feel while it reads a long instruction or a repository. Both matter for an agent.</p>
-        <p class="method-lede">Only Spark and Ternary have enough comparative data for their own sections: three task results plus memory trade-offs, or multiple card and context configurations. LFM2.5, Qwen3-Coder, Gemma, FLUX.2 and the video models have one main result or one comparison axis, so they stay in group tables.</p>
+        <p class="method-lede">Three rules cover most decisions. One card is enough for chat, agents, images and video. Context is bought with memory, so pick the smallest file that holds your prompt. And a model that loads is not a model that works: the failure table is as useful as the speed charts.</p>
+        <p class="method-lede">Only Spark, Inkling and Bonsai 2.5 have enough comparative data for their own sections: several task results plus memory and context trade-offs. LFM2.5, Qwen3-Coder, Gemma, FLUX.2 and the video models have one main result or one comparison axis, so they stay in group tables.</p>
       </div>
       <dl class="glossary">
-        <div><dt>tok/s</dt><dd>Tokens generated per second.</dd></div>
-        <div><dt>VRAM</dt><dd>Graphics memory used at the peak.</dd></div>
-        <div><dt>32K</dt><dd>Roughly 32,000 tokens of context.</dd></div>
-        <div><dt>GGUF</dt><dd>A quantised model file for llama.cpp.</dd></div>
+        <div><dt>tok/s</dt><dd>Tokens generated per second. A token is roughly a word piece.</dd></div>
+        <div><dt>VRAM</dt><dd>Graphics memory used at the peak of the run.</dd></div>
+        <div><dt>32K</dt><dd>Roughly 32,000 tokens of context, or about 24,000 words.</dd></div>
+        <div><dt>GGUF</dt><dd>A quantised model file for llama.cpp and similar runners.</dd></div>
         <div><dt>one card</dt><dd>15 GB. Two cards do not help if the model cannot split.</dd></div>
         <div><dt>warm</dt><dd>The model is already loaded; load time is excluded.</dd></div>
+        <div><dt>agent</dt><dd>A model that calls tools and edits files over several turns.</dd></div>
+        <div><dt>quant</dt><dd>Compressed weights. Lower bits use less memory and usually lose some quality.</dd></div>
+        <div><dt>quality</dt><dd>CLIP-style proxy for one prompt set. Compare it within a table, not across jobs.</dd></div>
       </dl>
     </div>
     <details class="data-table">
       <summary>Limits and caveats</summary>
-      <ul id="limits" class="limits"></ul>
+      <ul id="caveats" class="limits"></ul>
     </details>
     <p class="source-line" id="sources"></p>
+
+    <div class="data-links">
+      <h3 class="subhead">Data for people and machines</h3>
+      <p class="subhead-note">The same measured records, in the shape each reader needs. The index is the canonical source; the charts and tables are generated from it.</p>
+      <ul class="link-list">
+        <li><a href="benchmarks.html">All tables</a><span>Every measurement as static HTML, one page.</span></li>
+        <li><a href="llms.txt">Summary for AI assistants</a><span>Short, answer-first facts with links, for ChatGPT, Claude, Gemini and Perplexity.</span></li>
+        <li><a href="llms-full.txt">Full plain-text record</a><span>The complete tables and caveats in one text file.</span></li>
+        <li><a href="benchmark-index.json">Canonical index</a><span>One JSON record per configuration: status, protocol, memory, source and tier.</span></li>
+        <li><a href="https://github.com/instax-dutta/T4-Bench">Source reports</a><span>The saved runs, prompts and raw tables behind every number.</span></li>
+      </ul>
+      <p class="cite-line">Cite as: T4-Bench, measured on a free Kaggle 2x Tesla T4 notebook, https://t4b.sdad.pro/.</p>
+    </div>
   </section>
 </main>
 

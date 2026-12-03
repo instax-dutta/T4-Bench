@@ -38,15 +38,15 @@ sections.append(("Tool-use evaluation", ["Metric", "Score"], [[t["metric"], t["s
 sections.append(("Spark agent tasks", ["Task", "1.7B", "4B"], [[t["task"], t["small"], t["large"]] for t in D["spark"]["tasks"]]))
 sections.append(("Spark inference trade-off", ["Metric", "Spark 1.7B", "Spark 4B"],
     [[r["metric"], r["small"], r["large"]] for r in D["spark"]["inference"]]))
-sections.append(("Ternary 27B context memory", ["Context", "VRAM", "Notes"],
+sections.append(("Bonsai 2 27B (old baseline) context memory", ["Context", "VRAM", "Notes"],
     [[r["context"], r["vram"], r["notes"]] for r in D["ternary"]["context"]]))
-sections.append(("Ternary 27B, one T4", ["Packing", "Prompt tok/s", "Reply tok/s"],
+sections.append(("Bonsai 2 27B (old baseline), one T4", ["Packing", "Prompt tok/s", "Reply tok/s"],
     [[t["packing"], t["pp512"], t["tg128"]] for t in D["ternary"]["singleT4"]]))
-sections.append(("Ternary 27B, two T4s", ["Packing", "Prompt tok/s", "Reply tok/s"],
+sections.append(("Bonsai 2 27B (old baseline), two T4s", ["Packing", "Prompt tok/s", "Reply tok/s"],
     [[t["packing"], t["pp512"], t["tg128"]] for t in D["ternary"]["dualT4"]]))
 sections.append(("Bonsai 2.5 27B throughput", ["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM", "Agent"],
     [[f["name"], f["runtime"], f["decode512"], f["decode4k"], f["decode16k"], f["decode32k"], f["decode64k"],
-      round(f["peak1gpuMiB"]/1024, 1), f["agent"]] for f in D["bonsai25"]["files"]]))
+      round(f["peak1gpuMiB"]/1024, 1), "2/2"] for f in D["bonsai25"]["files"]]))
 sections.append(("Bonsai 2.5 27B context", ["Model", "Cards", "Context", "VRAM", "Result"],
     [[r["model"], r["cards"], r["context"], r["vram"], r["result"]] for r in D["bonsai25"]["context"]]))
 sections.append(("Bonsai 2.5 27B MTP", ["Model", "Mode", "Prompt tok/s", "Decode tok/s", "Wall s", "Drafts", "Accepted"],
@@ -143,7 +143,7 @@ bdual_q2 = D["bonsai25"]["dual"][0]
 bdual_ptq = D["bonsai25"]["dual"][1]
 llms_text = f"""# T4-Bench
 
-> Measured throughput, memory and tool-use results for open models on a Kaggle 2x Tesla T4 notebook. Every figure comes from a saved run on the same machine.
+> Measured throughput, memory and tool-use results for open models on a Kaggle 2x Tesla T4 notebook. Every figure comes from a saved run on the same machine. Canonical index: https://t4b.sdad.pro/benchmark-index.json.
 
 ## Hardware
 
@@ -152,13 +152,17 @@ llms_text = f"""# T4-Bench
 ## Key facts
 
 - Fastest chat model: {top_chat['model']} at {fmt(top_chat['decodeTokS'])} tok/s decode and {fmt(top_chat['prefillTokS'])} tok/s prompt, {top_chat['vramGB']} GB VRAM, {top_chat['gpus']}.
-- Fastest one-card 26B: {fastest['name']} at {fmt(fastest['tg'], 2)} tok/s, 32K context, {fmt(fastest['peakVramMiB']/1024, 1)} GB VRAM.
+- Fastest one-card 26B: {fastest['name']} at {fmt(fastest['tg'], 2)} tok/s, {round(fastest.get('longCtx', 32768)/1024)}K context, {fmt(fastest['peakVramMiB']/1024, 1)} GiB VRAM.
 - Fastest 27B: Bonsai 2.5 PTQ1_0 at 29.46 tok/s, 5.58 GiB, 100K context on one T4; Q2_0 on stock llama.cpp is 15.76 tok/s. Both hold 262K across two cards.
 - Fastest image model: {top_image['name']} at {top_image['bestThroughput']} images/hour, {round(top_image['peakVramMiB']/1024,1)} GB VRAM.
 - Fastest warm video clip: {video_names.get(top_video['model'], top_video['model'])} at {fmt(top_video['perClip'])} s per {top_video['frames']}-frame clip, {round(top_video['peakVramMiB']/1024,1)} GB VRAM.
 - Best small agent: Spark 4B, 3/3 tasks; Spark 1.7B, 2/3. The 4B uses about 10-12 GB under load; the 1.7B about 4.8 GB.
-- Leanest fine-tuning result: Unsloth NF4 at 7.1 GB peak versus 14.9 GB for stock transformers.
+- Leanest fine-tuning result: Unsloth NF4 at 6.9 GiB peak versus 14.5 GiB for stock transformers; the blocked-import variant runs out of memory at 14.5 GiB.
 - Workload finder: https://t4b.sdad.pro/#find ranks only measured configurations by task, card count, context and priority. It returns "no measured match" rather than an estimate.
+- Canonical index: https://t4b.sdad.pro/benchmark-index.json holds one record per configuration with its status, protocol, memory, evidence source and recommendation tier.
+- Every record is either measured_pass, measured_failure, abandoned, not_measured or planned. Unrun work is never presented as a result.
+- Warm means the model was already loaded; cold includes the load. Peak memory is device memory sampled during the run.
+- Quality scores below are CLIP-style proxies for one prompt set, not human preference, and are only comparable within the same table.
 - Measured failures on this box: vLLM Inkling needs SM80+, Ollama cannot load inkling2_loop, Inkling 4-bit files have no cross-GPU split, MiniMax-H3 with the 32B text encoder runs out of host RAM, LTX-13B hit the storage quota, and two LTX processes exhausted host RAM.
 
 ## Chat and coding models
@@ -178,7 +182,7 @@ This is one of the few models with enough data for its own section: three agent 
 
 {md_table(["Metric", "Spark 1.7B", "Spark 4B"], [[r["metric"], r["small"], r["large"]] for r in D["spark"]["inference"]])}
 
-## Ternary 27B: Bonsai 2.5 on one or two cards
+## Bonsai 2.5 27B: one or two cards
 
 This is the other model with enough comparison data for its own section: two new 2-bit files, one-card and two-card throughput, and a three-step context ladder.
 
@@ -187,13 +191,13 @@ This is the other model with enough comparison data for its own section: two new
 - Two cards: Q2_0 {fmt(bdual_q2['decode512'], 2)} tok/s, PTQ1_0 {fmt(bdual_ptq['decode512'], 2)} tok/s.
 - One-card context: Q2_0 102,400 tokens at 13.7 GB; PTQ1_0 102,400 at 12.2 GB.
 - Two-card context: Q2_0 262,144 at 25.8 GB total; PTQ1_0 262,144 at 24.3 GB total.
-- Agent smoke test: both files passed 2/2 tasks. The old Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two.
+- Agent smoke test: both files passed 2/2 tasks. The legacy Bonsai 2 baseline was 15.1 tok/s on one card and 22.9 on two; 2.5 is roughly twice as fast.
 - MTP: PTQ1_0 rises from 31.34 to 52.92 tok/s decode (1.69x), with 182 of 219 drafts accepted. Q2_0 MTP is 27.74 tok/s. Prompt speed falls from 103.42 to 57.70 on the short prompt.
 - Vision: PTQ1_0 + Q8 mmproj answers an image chat in 21.8 s; Q2_0 takes 63.6 s.
 - Long-horizon: both files pass a multi-file text-stats repair and an LRU-cache implementation. PTQ1_0 takes 42.9 + 21.4 s; Q2_0 takes 69.9 + 28.9 s.
 
 {md_table(["Model", "Runtime", "512", "4K", "16K", "32K", "64K", "Peak VRAM", "Agent"],
-    [[f["name"], f["runtime"], f["decode512"], f["decode4k"], f["decode16k"], f["decode32k"], f["decode64k"], round(f["peak1gpuMiB"]/1024, 1), f["agent"]] for f in D["bonsai25"]["files"]])}
+    [[f["name"], f["runtime"], f["decode512"], f["decode4k"], f["decode16k"], f["decode32k"], f["decode64k"], round(f["peak1gpuMiB"]/1024, 1), "2/2"] for f in D["bonsai25"]["files"]])}
 
 {md_table(["Model", "Cards", "Context", "VRAM", "Result"], [[r["model"], r["cards"], r["context"], r["vram"], r["result"]] for r in D["bonsai25"]["context"]])}
 
@@ -212,10 +216,10 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 
 ## Images and video
 
-{md_table(["Model", "Seconds/image", "Images/hour", "VRAM GB", "Quality"],
+{md_table(["Model", "Seconds/image", "Images/hour", "VRAM GiB", "Quality"],
     [[m["name"], fmt(m["coldMedian"]), m["bestThroughput"], round(m["peakVramMiB"]/1024,1), m["qualityScore"]] for m in D["imageModels"]])}
 
-{md_table(["Video configuration", "Frames", "Seconds/clip", "VRAM GB", "Quality"],
+{md_table(["Video configuration", "Frames", "Seconds/clip", "VRAM GiB", "Quality"],
     [[video_names.get(m["model"], m["model"]), m["frames"], fmt(m["perClip"]), round(m["peakVramMiB"]/1024,1), m["qualityScore"]] for m in D["videoModels"]])}
 
 ## Engines
@@ -229,10 +233,10 @@ Stock llama.cpp b12858, nine working GGUFs from 5.70 to 10.64 GiB. All nine pass
 
 - Site: https://t4b.sdad.pro/
 - Workload finder: https://t4b.sdad.pro/#find
-- Failures and limits: https://t4b.sdad.pro/#avoid
+- Failures and limits: https://t4b.sdad.pro/#failures
 - Chat: https://t4b.sdad.pro/#chat
 - Spark: https://t4b.sdad.pro/#agents
-- Ternary 27B: https://t4b.sdad.pro/#ternary
+- Bonsai 2.5 27B: https://t4b.sdad.pro/#ternary
 - Inkling: https://t4b.sdad.pro/#inkling
 - All tables: https://t4b.sdad.pro/benchmarks.html
 - Full text: https://t4b.sdad.pro/llms-full.txt
@@ -248,8 +252,8 @@ sections.append(("Fine-tuning engines on 2x T4", ["#", "Engine", "Status", "Best
      for e in D["engines"]["finetuning"]]))
 
 IDX = D.get("index") or {}
-_KEYS = ["decodeTokS", "imagesPerHour", "secondsPerClip", "secondsPerImageChat",
-         "secondsPerImage", "peakVramMiB", "loss", "agentPassed"]
+_KEYS = ["secondsPerImageChat", "imagesPerHour", "secondsPerClip", "secondsPerImage",
+         "decodeTokS", "peakVramMiB", "loss", "agentPassed"]
 _UNITS = {"decodeTokS": " tok/s", "imagesPerHour": " img/h", "secondsPerClip": " s/clip",
           "secondsPerImageChat": " s/image chat", "secondsPerImage": " s/image",
           "peakVramMiB": " MiB peak", "loss": " loss", "agentPassed": " agent tasks"}
@@ -278,7 +282,7 @@ if IDX:
 html_parts = ["""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>All benchmark data: T4-Bench</title>
-<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including Spark 1.7B vs 4B agent results, Ternary Bonsai 2.5 at 29.5 tokens/second with 262K context on two T4s, and Inkling-2-Mini at 38.4 tokens/second on one T4.">
+<meta name="description" content="Complete measured benchmark tables for image, video, LLM, agent and fine-tuning workloads on Kaggle 2x Tesla T4, including Spark 1.7B vs 4B agent results, Bonsai 2.5 27B at 29.5 tokens/second with 262K context on two T4s, and Inkling-2-Mini at 38.4 tokens/second on one T4.">
 <link rel="canonical" href="https://t4b.sdad.pro/benchmarks.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230E1110'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
@@ -289,6 +293,10 @@ html_parts = ["""<!doctype html>
   "url": BASE + "/benchmarks.html",
   "creator": {"@type": "Organization", "name": "T4-Bench", "url": BASE},
   "datePublished": "2026-12-03",
+  "isAccessibleForFree": True,
+  "distribution": [{"@type": "DataDownload", "name": "Canonical measured index",
+                    "encodingFormat": "application/json",
+                    "contentUrl": BASE + "/benchmark-index.json"}],
   "variableMeasured": ["images per hour", "seconds per clip", "tokens per second", "seconds per image chat", "peak graphics memory", "quality score"]
 }, indent=2) + """</script></head><body>
 <header class="site-header"><div class="wrap header-inner"><a class="brand" href="/">T4<span>/</span>BENCH</a><nav class="site-nav"><a href="/">Home</a><a href="llms.txt">llms.txt</a><a href="llms-full.txt">Full text</a></nav><details class="mobile-nav"><summary>Sections</summary><div class="mobile-menu"><a href="/">Home</a><a href="llms.txt">llms.txt</a><a href="llms-full.txt">Full text</a></div></details></div></header>
@@ -310,5 +318,94 @@ plain_parts = [f"# T4-Bench: full benchmark data\n", f"Source: {BASE}/benchmarks
 for title, headers, rows in sections:
     plain_parts.append(plain(title, headers, rows))
 (ROOT / "llms-full.txt").write_text("\n".join(plain_parts) + "\n", encoding="utf-8")
+
+# --- FAQ JSON-LD, generated from the same rows the page renders -------------
+bq = D["bonsai25"]["files"][0]
+bp = D["bonsai25"]["files"][1]
+bdual_q2 = D["bonsai25"]["dual"][0]
+bdual_ptq = D["bonsai25"]["dual"][1]
+ft = {r["arm"].replace("`", ""): r for r in D["fineTuning"]["results"]}
+lo = min(r["peakMiB"] for r in D["fineTuning"]["results"] if r["result"] != "**OOM**")
+hi = max(r["peakMiB"] for r in D["fineTuning"]["results"] if r["result"] != "**OOM**")
+oom = next((r["peakMiB"] for r in D["fineTuning"]["results"] if r["result"] == "**OOM**"), None)
+gib = lambda mib: f"{mib/1024:.1f}"
+video_warm = next(m for m in D["videoModels"] if m["id"] == "ltx_multi3_s4_f49")
+
+faq = [
+    ("What is T4-Bench?",
+     "T4-Bench is a measured record of what runs on a free Kaggle notebook with two Tesla T4 GPUs: "
+     "15 GB of graphics memory per card, 31 GB of RAM and no BF16 hardware. Every figure comes from a saved run "
+     "on that machine, and each record names its protocol, memory use and source report."),
+    ("What should I run on Kaggle's two T4 GPUs?",
+     f"Start with the workload finder at https://t4b.sdad.pro/#find. For chat, {top_chat['model']} reached "
+     f"{fmt(top_chat['decodeTokS'])} tok/s on one card. For agent work, Spark 4B passed 3 of 3 tasks. "
+     f"For long context, Bonsai 2.5 PTQ1_0 holds 102,400 tokens on one card and 262,144 on two. "
+     f"For images, {top_image['name']} reached {top_image['bestThroughput']} images per hour. "
+     f"For video, LTX-Video 2B produced a warm 49-frame clip in {fmt(video_warm['perClip'])} seconds."),
+    ("Which model is fastest for chat on one T4?",
+     f"{top_chat['model']} at {fmt(top_chat['decodeTokS'])} tok/s reply speed and {fmt(top_chat['prefillTokS'])} tok/s "
+     f"prompt speed, using {top_chat['vramGB']} GB of graphics memory on {top_chat['gpus']}."),
+    ("Which small model is best for agent tasks on a T4?",
+     "Spark 4B passes 3 of 3 agent tasks and uses about 10-12 GB under load, so it can run out of memory in long "
+     "sessions. Spark 1.7B passes 2 of 3, is stable around 4.8 GB, and is faster: about 16 tok/s versus about 12 "
+     "tok/s for the 4B. The 1.7B fails the from-scratch LRU task."),
+    ("Can Inkling-2-Mini run on one Kaggle T4?",
+     f"Yes. With stock llama.cpp b12858, nine Inkling-2-Mini GGUFs from 5.70 to 10.64 GiB run at "
+     f"{min(tgs):.1f} to {max(tgs):.1f} tok/s. The fastest is {fastest['name']} at {fmt(fastest['tg'], 2)} tok/s. "
+     f"The 6.8-8.0 GiB files hold 32K context, and all nine passed both multi-file coding-agent tasks. "
+     "vLLM needs SM80+ nightly, so a T4 cannot use it; 4-bit quants have no cross-GPU split."),
+    ("Can a 27B model reach long context on two T4s?",
+     f"Yes. Bonsai 2.5 PTQ1_0 runs at {fmt(bp['decode512'], 2)} tok/s on one card and {fmt(bdual_ptq['decode512'], 2)} "
+     f"on two, holding 102,400 tokens at 12.2 GB total on one card and the full 262,144 at 24.3 GB across two. "
+     f"The stock-llama.cpp Q2_0 file runs at {fmt(bq['decode512'], 2)} tok/s on one card and "
+     f"{fmt(bdual_q2['decode512'], 2)} on two, using 13.7 GB for 100K and 25.8 GB for 262K. "
+     "Both pass 2 of 2 coding tasks."),
+    ("Which image and video models are fastest on two T4s?",
+     f"{top_image['name']} at {top_image['bestThroughput']} images per hour at 1024x1024 with batch 4 on each GPU. "
+     f"LTX-Video 2B at {fmt(video_warm['perClip'])} seconds per warm 49-frame clip with 4 inference steps. "
+     "Image throughput is batched across both cards; a single cold image takes longer."),
+    ("How much memory does fine-tuning an 8B model need on a T4?",
+     f"Unsloth NF4 peaks at {gib(lo)} GiB, and Soup with the Unsloth backend matches it within measurement noise. "
+     f"The stock transformers path peaks at {gib(hi)} GiB" +
+     (f", and the variant with the Unsloth import blocked runs out of memory at {gib(oom)} GiB." if oom else ".") +
+     " Every completed run fits one 15 GiB card; two-card fine-tuning was not measured."),
+    ("Which inference engines work on Kaggle T4s?",
+     "llama.cpp for GGUF text models, stable-diffusion.cpp for GGUF image models, diffusers for video pipelines, "
+     "and Ollama for models it knows. vLLM, SGLang and raw transformers were measured failures on this box. "
+     "Use the llama.cpp CUDA 12.8 prebuilt on a CUDA 13 driver; the 13.5 build has no sm_75 code."),
+    ("Where can I see all the measurements?",
+     "The canonical index is https://t4b.sdad.pro/benchmark-index.json. The full tables are at "
+     "https://t4b.sdad.pro/benchmarks.html and https://t4b.sdad.pro/llms-full.txt, and the source reports are at "
+     "https://github.com/instax-dutta/T4-Bench."),
+]
+faq_json = {"@context": "https://schema.org", "@type": "FAQPage",
+    "mainEntity": [{"@type": "Question", "name": q,
+                    "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
+faq_markup = ('<!-- faq:start -->\n<script type="application/ld+json">'
+              + json.dumps(faq_json, indent=2) + "</script>\n<!-- faq:end -->")
+idx_path = ROOT / "index.html"
+idx = idx_path.read_text(encoding="utf-8")
+start, end = idx.index("<!-- faq:start -->"), idx.index("<!-- faq:end -->") + len("<!-- faq:end -->")
+idx_path.write_text(idx[:start] + faq_markup + idx[end:], encoding="utf-8")
+
+import re as _re
+def linkify(text):
+    def repl(m):
+        url, trail = m.group(0), ""
+        while url and url[-1] in ".,;:)":
+            trail, url = url[-1] + trail, url[:-1]
+        return f'<a href="{url}">{url}</a>{trail}'
+    return _re.sub(r"https?://\S+", repl, text)
+
+visible = "\n".join(
+    f'<div class="faq-item"><h3>{q}</h3><p>{linkify(a)}</p></div>' for q, a in faq)
+visible = '<div class="faq-list">' + visible + "</div>"
+idx = idx_path.read_text(encoding="utf-8")
+vstart = idx.index("<!-- faq-visible:start -->")
+vend = idx.index("<!-- faq-visible:end -->") + len("<!-- faq-visible:end -->")
+idx_path.write_text(
+    idx[:vstart] + "<!-- faq-visible:start -->" + visible + "<!-- faq-visible:end -->" + idx[vend:],
+    encoding="utf-8")
+
 (ROOT / "llms.txt").write_text(llms_text, encoding="utf-8")
-print(f"wrote benchmarks.html ({(ROOT/'benchmarks.html').stat().st_size} bytes) and llms-full.txt ({(ROOT/'llms-full.txt').stat().st_size} bytes)")
+print(f"wrote FAQ ({len(faq)} answers), benchmarks.html ({(ROOT/'benchmarks.html').stat().st_size} bytes) and llms-full.txt ({(ROOT/'llms-full.txt').stat().st_size} bytes)")

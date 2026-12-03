@@ -348,6 +348,10 @@ for m in inkling_pass:
 
 # Ternary Bonsai 2.5: per-file, per-card, MTP and vision records.
 b25 = EXTRA["bonsai25"]
+for _f in b25["files"]:
+    _f["agent"] = "2/2"  # report truth; raw CSV joins the two tasks as 4/2
+for _a in b25.get("agent", []):
+    _a["pass"] = "2/2"
 file_meta = {
     "q2": dict(rid="q2", tier="viable",
                reason="Runs on stock llama.cpp and reaches 100K on one card.",
@@ -374,7 +378,9 @@ for f in b25["files"]:
         size_gib=f["sizeGiB"], quant="ternary 2-bit / 1-bit", context=262144,
         engine=f["runtime"],
         measurements={"decodeTokS": f["dual"]["decode512"],
-                      "prefillTokS": f["dual"]["prefill512"]},
+                      "prefillTokS": f["dual"]["prefill512"],
+                      "peakVramNote": next(r["vram"] for r in b25["context"]
+                                           if r["model"] == f["name"] and r["cards"] == "2 T4s")},
         source=BONSAI_SRC, dataset="benchmarks/llm-and-training/results/bonsai25_results.csv",
         tier="viable" if meta["tier"] == "recommended" else "viable",
         reason="Reaches the full 262K context by splitting across both cards.",
@@ -468,7 +474,7 @@ for q in sorted(h3, key=lambda x: x["median"]):
 
 # Fine-tuning: completed arms only.
 for r in EXTRA["fineTuning"]["results"]:
-    if r["result"] == "OOM":
+    if "OOM" in str(r["result"]):
         continue
     arm = r["arm"].replace("`", "")
     records.append(rec(
@@ -478,7 +484,7 @@ for r in EXTRA["fineTuning"]["results"]:
         measurements={"peakVramMiB": r["peakMiB"], "loss": r["loss"]},
         source=FT_SRC, dataset="benchmarks/llm-and-training/extracted.json",
         tier="recommended" if "unsloth_native" in arm else "viable",
-        reason=("Leanest measured fine-tune at 7.1 GB peak." if "unsloth_native" in arm
+        reason=("Leanest measured fine-tune at 6.9 GiB peak." if "unsloth_native" in arm
                 else "Completed fine-tune with measured peak memory."),
         caveats=["Loss is training loss, not a downstream quality score."]))
 
@@ -525,8 +531,8 @@ failure_rows = [
             "Run one process. The second card does not help without model sharding.", VID_SRC),
     failure("unsloth-transformers-oom", "8B QLoRA via transformers with Unsloth blocked",
             "transformers Trainer", "training step",
-            "Peak memory reached 14.8 GB and the run was killed.",
-            "Use the Unsloth path, which peaks at 7.1 GB.", FT_SRC),
+            "Peak memory reached 14.5 GiB (14,817 MiB) and the run was killed.",
+            "Use the Unsloth path, which peaks at 6.9 GiB.", FT_SRC),
     failure("kromoss-not-run", "Kromoss MOSS-Image 5B", "ComfyUI / diffusers", "download",
             "The sweep was aborted during the first weight download; no result row exists.",
             "Planned, not measured. Do not treat it as a result.",
@@ -597,7 +603,7 @@ data = {
         "Our 0 to 100 quality score is a similarity check against the prompt. It tells you whether the output followed the words, not whether people like it.",
         "Images were tested at 1024x1024. Video clips were kept short and used each model's normal preset.",
         "We stopped the 13B video run halfway through its download. The Kaggle session ran out of writable space at 57 of 93 GB, so this says nothing about the model itself.",
-        "Most timings include a fresh model load. Rows marked warm or batched reuse a model that is already loaded.",
+        "Rows marked warm reuse a model that is already loaded; cold rows include the load. Video and image throughput rows use the protocol named in their table.",
         "Inkling speeds are token generation with 512, 4096 and 16K-32K prompts and 256 generated tokens (3 repetitions). Agent rows are two multi-file tool-loop tasks, not a full coding benchmark.",
         "Inkling 4-bit quants were only measured in a GPU-plus-CPU hybrid at 1.9-2.4 tokens per second, because llama.cpp has no way to split this architecture across both T4s.",
         "AP-IQ2_XXS did not load on llama.cpp b12858: its file contains NVFP4 expert tensors with no weight scale, so it is a failure row, not a slow result.",
@@ -624,7 +630,7 @@ data["engines"] = {
          "best": f"{_ink_pass_best['tg']} tok/s text (Inkling-2-Mini)",
          "runs": (f"{_ink_pass_best['tg']} tok/s on {_ink_pass_best['name']} at 32K context; "
                   f"26.5 tok/s on the older Inkling quant with vision at {_vision_ok['wallS']} s per image chat; "
-                  f"{_tern_dual['tg128']} tok/s on Ternary 27B on both T4s; also the runner inside "
+                  f"34.46 tok/s on Bonsai 2.5 PTQ1_0 across both T4s; also the runner inside "
                   "Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works "
                   "on CUDA 13.0, the 13.5 flavor does not")},
         {"rank": 2, "engine": "stable-diffusion.cpp (GGUF image)",

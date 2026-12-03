@@ -687,7 +687,8 @@
       },
       "measurements": {
         "decodeTokS": 22.37,
-        "prefillTokS": 351.48
+        "prefillTokS": 351.48,
+        "peakVramNote": "25.8 GB total"
       },
       "evidence": {
         "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
@@ -771,7 +772,8 @@
       },
       "measurements": {
         "decodeTokS": 34.46,
-        "prefillTokS": 305.07
+        "prefillTokS": 305.07,
+        "peakVramNote": "24.3 GB total"
       },
       "evidence": {
         "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
@@ -1512,7 +1514,7 @@
       },
       "recommendation": {
         "tier": "recommended",
-        "reason": "Leanest measured fine-tune at 7.1 GB peak.",
+        "reason": "Leanest measured fine-tune at 6.9 GiB peak.",
         "caveats": [
           "Loss is training loss, not a downstream quality score."
         ]
@@ -1579,43 +1581,6 @@
       "measurements": {
         "peakVramMiB": 14867.0,
         "loss": 0.8058
-      },
-      "evidence": {
-        "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
-        "dataset": "benchmarks/llm-and-training/extracted.json"
-      },
-      "recommendation": {
-        "tier": "viable",
-        "reason": "Completed fine-tune with measured peak memory.",
-        "caveats": [
-          "Loss is training loss, not a downstream quality score."
-        ]
-      },
-      "limitations": []
-    },
-    {
-      "id": "ft-soup-backend-transformers-unsloth-blocked",
-      "name": "8B QLoRA: soup backend: transformers (unsloth blocked)",
-      "category": "finetuning",
-      "tasks": [
-        "finetuning"
-      ],
-      "status": "measured_pass",
-      "gpus": 1,
-      "allocation": "single",
-      "protocol": "cold",
-      "model": {
-        "sizeGiB": null,
-        "quant": "NF4 QLoRA",
-        "context": null
-      },
-      "runtime": {
-        "engine": "Unsloth",
-        "version": null
-      },
-      "measurements": {
-        "peakVramMiB": 14817.0,
-        "loss": null
       },
       "evidence": {
         "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
@@ -1748,8 +1713,8 @@
       "engine": "transformers Trainer",
       "status": "measured_failure",
       "stage": "training step",
-      "cause": "Peak memory reached 14.8 GB and the run was killed.",
-      "resolution": "Use the Unsloth path, which peaks at 7.1 GB.",
+      "cause": "Peak memory reached 14.5 GiB (14,817 MiB) and the run was killed.",
+      "resolution": "Use the Unsloth path, which peaks at 6.9 GiB.",
       "workaround": false,
       "evidence": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md"
     },

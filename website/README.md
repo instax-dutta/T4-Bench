@@ -18,8 +18,8 @@ then visit `http://127.0.0.1:8000/`.
   embeds `benchmark-index.json`, the canonical record set behind the finder.
 - Charts are DOM bars and inline SVG. There are no video files, posters,
   autoplay elements or animation runtimes.
-- Page payload is about 151 KB of HTML, CSS, JS and data before images, or
-  roughly 30 KB compressed. The social card and logo are the only images.
+- Page payload is about 174 KB of HTML, CSS, JS and data before images, or
+  roughly 37 KB compressed. The social card and logo are the only images.
 
 ## Data pipeline
 ```
@@ -55,6 +55,8 @@ and the numbers cannot drift.
 - Task matrix: pass/fail across the three Spark agent tasks.
 - Workload finder: task, card count, context and priority filters over the
   canonical index. It returns an explicit no-match state instead of guessing.
+- Quick answers: the same generated answers used by the FAQ schema, visible
+  in a disclosure under the finder.
 - Failure registry: measured failures and abandoned runs with stage, cause
   and whether a retry is worth the GPU time.
 - Every chart has a title, units, a direction cue, an accessible label and
@@ -65,7 +67,9 @@ no longer renders or ships video.
 
 ## Interaction and accessibility
 - Native `<details>` disclosures keep the long tables out of the first
-  read while preserving every row.
+  read while preserving every row; the quick answers use the same pattern.
+- The desktop nav groups chapters under Language and Reliability; below
+  920 px it becomes one scrollable menu.
 - Charts expose `role="img"` and an aria-label; the tables are the
   screen-reader-friendly source of record.
 - `prefers-reduced-motion` disables bar transitions and smooth scrolling.

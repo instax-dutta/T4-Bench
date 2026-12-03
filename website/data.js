@@ -669,7 +669,7 @@ window.BENCH_DATA = {
         "prefill64k": 217.01,
         "decode64k": 14.84,
         "peak1gpuMiB": 12051,
-        "agent": "4/2",
+        "agent": "2/2",
         "dual": {
           "prefill512": 351.48,
           "decode512": 22.37
@@ -691,7 +691,7 @@ window.BENCH_DATA = {
         "prefill64k": 219.36,
         "decode64k": 28.16,
         "peak1gpuMiB": 10525,
-        "agent": "4/2",
+        "agent": "2/2",
         "dual": {
           "prefill512": 305.07,
           "decode512": 34.46
@@ -745,11 +745,11 @@ window.BENCH_DATA = {
     "agent": [
       {
         "model": "Bonsai 2.5 Q2_0",
-        "pass": "4/2"
+        "pass": "2/2"
       },
       {
         "model": "Bonsai 2.5 PTQ1_0",
-        "pass": "4/2"
+        "pass": "2/2"
       }
     ],
     "mtp": [
@@ -1522,7 +1522,8 @@ window.BENCH_DATA = {
         },
         "measurements": {
           "decodeTokS": 22.37,
-          "prefillTokS": 351.48
+          "prefillTokS": 351.48,
+          "peakVramNote": "25.8 GB total"
         },
         "evidence": {
           "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
@@ -1606,7 +1607,8 @@ window.BENCH_DATA = {
         },
         "measurements": {
           "decodeTokS": 34.46,
-          "prefillTokS": 305.07
+          "prefillTokS": 305.07,
+          "peakVramNote": "24.3 GB total"
         },
         "evidence": {
           "source": "benchmarks/llm-and-training/sources/Ternary Bonsai 2.5 27B T4 Benchmark Report.md",
@@ -2347,7 +2349,7 @@ window.BENCH_DATA = {
         },
         "recommendation": {
           "tier": "recommended",
-          "reason": "Leanest measured fine-tune at 7.1 GB peak.",
+          "reason": "Leanest measured fine-tune at 6.9 GiB peak.",
           "caveats": [
             "Loss is training loss, not a downstream quality score."
           ]
@@ -2414,43 +2416,6 @@ window.BENCH_DATA = {
         "measurements": {
           "peakVramMiB": 14867.0,
           "loss": 0.8058
-        },
-        "evidence": {
-          "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
-          "dataset": "benchmarks/llm-and-training/extracted.json"
-        },
-        "recommendation": {
-          "tier": "viable",
-          "reason": "Completed fine-tune with measured peak memory.",
-          "caveats": [
-            "Loss is training loss, not a downstream quality score."
-          ]
-        },
-        "limitations": []
-      },
-      {
-        "id": "ft-soup-backend-transformers-unsloth-blocked",
-        "name": "8B QLoRA: soup backend: transformers (unsloth blocked)",
-        "category": "finetuning",
-        "tasks": [
-          "finetuning"
-        ],
-        "status": "measured_pass",
-        "gpus": 1,
-        "allocation": "single",
-        "protocol": "cold",
-        "model": {
-          "sizeGiB": null,
-          "quant": "NF4 QLoRA",
-          "context": null
-        },
-        "runtime": {
-          "engine": "Unsloth",
-          "version": null
-        },
-        "measurements": {
-          "peakVramMiB": 14817.0,
-          "loss": null
         },
         "evidence": {
           "source": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md",
@@ -2583,8 +2548,8 @@ window.BENCH_DATA = {
         "engine": "transformers Trainer",
         "status": "measured_failure",
         "stage": "training step",
-        "cause": "Peak memory reached 14.8 GB and the run was killed.",
-        "resolution": "Use the Unsloth path, which peaks at 7.1 GB.",
+        "cause": "Peak memory reached 14.5 GiB (14,817 MiB) and the run was killed.",
+        "resolution": "Use the Unsloth path, which peaks at 6.9 GiB.",
         "workaround": false,
         "evidence": "benchmarks/llm-and-training/sources/Soup vs Unsloth Fine-Tuning Benchmark Tesla T4 2026.md"
       },
@@ -2816,7 +2781,7 @@ window.BENCH_DATA = {
     "Our 0 to 100 quality score is a similarity check against the prompt. It tells you whether the output followed the words, not whether people like it.",
     "Images were tested at 1024x1024. Video clips were kept short and used each model's normal preset.",
     "We stopped the 13B video run halfway through its download. The Kaggle session ran out of writable space at 57 of 93 GB, so this says nothing about the model itself.",
-    "Most timings include a fresh model load. Rows marked warm or batched reuse a model that is already loaded.",
+    "Rows marked warm reuse a model that is already loaded; cold rows include the load. Video and image throughput rows use the protocol named in their table.",
     "Inkling speeds are token generation with 512, 4096 and 16K-32K prompts and 256 generated tokens (3 repetitions). Agent rows are two multi-file tool-loop tasks, not a full coding benchmark.",
     "Inkling 4-bit quants were only measured in a GPU-plus-CPU hybrid at 1.9-2.4 tokens per second, because llama.cpp has no way to split this architecture across both T4s.",
     "AP-IQ2_XXS did not load on llama.cpp b12858: its file contains NVFP4 expert tensors with no weight scale, so it is a failure row, not a slow result."
@@ -2828,7 +2793,7 @@ window.BENCH_DATA = {
         "engine": "llama.cpp (GGUF text)",
         "status": "works",
         "best": "38.39 tok/s text (Inkling-2-Mini)",
-        "runs": "38.39 tok/s on drofn 8GB-32K at 32K context; 26.5 tok/s on the older Inkling quant with vision at 37.3 s per image chat; 22.9 tok/s on Ternary 27B on both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not"
+        "runs": "38.39 tok/s on drofn 8GB-32K at 32K context; 26.5 tok/s on the older Inkling quant with vision at 37.3 s per image chat; 34.46 tok/s on Bonsai 2.5 PTQ1_0 across both T4s; also the runner inside Ollama. Pick the build that matches your driver: the CUDA 12.8 prebuilt works on CUDA 13.0, the 13.5 flavor does not"
       },
       {
         "rank": 2,
